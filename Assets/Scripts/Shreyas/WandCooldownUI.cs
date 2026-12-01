@@ -92,5 +92,16 @@ public class WandCooldownUI : MonoBehaviour
             wandIconObject.SetActive(isOnCooldown);
 
         if (flashTimer > 0f) flashTimer -= Time.deltaTime;
+
+        if (LevelState.IsComplete)
+        {
+            if (wandIconObject != null) wandIconObject.SetActive(false);
+            if (cooldownTimerText != null) cooldownTimerText.gameObject.SetActive(false);
+            return;
+        }
+
+        if (wand == null) return;
+
+        // ...rest of the method unchanged
     }
 }

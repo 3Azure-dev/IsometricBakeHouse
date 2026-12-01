@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -77,6 +78,21 @@ public class ShopScreenUI : MonoBehaviour
     [SerializeField] private UnityEvent onOvenPurchased;
     [SerializeField] private UnityEvent onCupcakeRecipePurchased;
 
+    [Header("Level badge popup")]
+    [SerializeField] private Sprite levelBadgeSprite;
+    [SerializeField] private float badgePopTime = 0.25f;
+    [SerializeField] private float badgeHoldTime = 1.2f;
+    [SerializeField] private float badgeFadeTime = 0.3f;
+    [SerializeField] private Color levelBadgeTextColor = new Color(0.35f, 0.2f, 0.05f);
+
+    private RectTransform levelBadge;
+    private TMP_Text levelBadgeText;
+    private Coroutine badgeRoutine;
+    [SerializeField] private bool showBadgeText = false;
+
+    private readonly Dictionary<int, RectTransform> levelRows = new Dictionary<int, RectTransform>();
+    [SerializeField] private Vector2 badgeOffset = Vector2.zero; // tweak in the Inspector to match the yellow circle
+
     private static readonly string[][] TabNames =
     {
         new[] { "Blueprint", "Material", "Recipe" },
@@ -118,6 +134,9 @@ public class ShopScreenUI : MonoBehaviour
                     tabButtons[i].onClick.AddListener(() => ShowTab(index));
             }
         }
+
+        CreateLevelBadge();
+        BuildListLayout();
     }
 
     private void BuildListLayout()
@@ -194,6 +213,10 @@ public class ShopScreenUI : MonoBehaviour
         if (delivery != null) delivery.ItemOrdered -= OnItemOrdered;
 
         wallet = null; level = null; progress = null; delivery = null;
+
+
+        HideLevelBadge();
+        // ...existing unsubscribe code...
     }
 
     private void OnWalletChanged(int v) { Refresh(); }
@@ -533,6 +556,8 @@ public class ShopScreenUI : MonoBehaviour
     {
         if (level == null) return;
 
+        levelRows.Clear();
+
         for (int lv = 2; lv <= level.MaxLevel; lv++)
         {
             int target = lv;
@@ -547,6 +572,8 @@ public class ShopScreenUI : MonoBehaviour
                     string wait = next ? null : "BUY LEVEL " + (target - 1) + " FIRST";
                     return Evaluate(false, 0, Mathf.Max(0, price), false, wait);
                 });
+
+            levelRows[target] = (RectTransform)entries[entries.Count - 1].row.transform;
         }
     }
 
@@ -561,6 +588,10 @@ public class ShopScreenUI : MonoBehaviour
         }
 
         Say("You reached level " + level.Level + ".");
+
+        levelRows.TryGetValue(target, out RectTransform row);
+        ShowLevelBadge(level.Level, row);
+
         Refresh();
     }
 
@@ -649,5 +680,114 @@ public class ShopScreenUI : MonoBehaviour
             SetHorizontalNewDot(1, false);
             SetHorizontalNewDot(2, false);
         }
+    }
+
+    private void ShowLevelBadge(int newLevel, RectTransform anchor)
+    {
+        if (levelBadge == null) return;
+
+        if (levelBadgeText != null) levelBadgeText.text = "Level " + newLevel;
+
+        // Move the badge to the row's screen position, converted into the canvas's local space
+        RectTransform canvasRect = levelBadge.parent as RectTransform;
+        if (anchor != null && canvasRect != null)
+        {
+            Vector2 local = canvasRect.InverseTransformPoint(anchor.position);
+            levelBadge.anchoredPosition = local + badgeOffset;
+        }
+
+        if (badgeRoutine != null) StopCoroutine(badgeRoutine);
+        badgeRoutine = StartCoroutine(LevelBadgeRoutine());
+    }
+
+    private void HideLevelBadge()
+    {
+        if (badgeRoutine != null) StopCoroutine(badgeRoutine);
+        badgeRoutine = null;
+
+        if (levelBadge == null) return;
+        levelBadge.localScale = Vector3.one;
+        levelBadge.gameObject.SetActive(false);
+    }
+
+    private IEnumerator LevelBadgeRoutine()
+    {
+        CanvasGroup cg = levelBadge.GetComponent<CanvasGroup>();
+        if (cg == null) cg = levelBadge.gameObject.AddComponent<CanvasGroup>();
+        cg.alpha = 1f;
+
+        levelBadge.localScale = Vector3.zero;
+        levelBadge.gameObject.SetActive(true);
+
+        // Pop in with a small overshoot
+        float t = 0f;
+        while (t < badgePopTime)
+        {
+            t += Time.unscaledDeltaTime;
+            float k = Mathf.Clamp01(t / badgePopTime);
+            float s = Mathf.Lerp(0f, 1f, k) + Mathf.Sin(k * Mathf.PI) * 0.15f;
+            levelBadge.localScale = Vector3.one * s;
+            yield return null;
+        }
+        levelBadge.localScale = Vector3.one;
+
+        // Hold
+        yield return new WaitForSecondsRealtime(badgeHoldTime);
+
+        // Fade out
+        t = 0f;
+        while (t < badgeFadeTime)
+        {
+            t += Time.unscaledDeltaTime;
+            cg.alpha = 1f - Mathf.Clamp01(t / badgeFadeTime);
+            yield return null;
+        }
+
+        HideLevelBadge();
+    }
+
+    private void CreateLevelBadge()
+    {
+        Canvas canvas = GetComponentInParent<Canvas>();
+        if (canvas == null)
+        {
+            Debug.LogError("ShopScreenUI: no Canvas found above this object.");
+            return;
+        }
+
+        // Badge image, a direct child of the canvas so the Scroll View mask doesn't clip it
+        GameObject badgeGO = new GameObject("LevelBadgePopup",
+            typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+        badgeGO.transform.SetParent(canvas.transform, false);
+        badgeGO.transform.SetAsLastSibling(); // draw on top of the shop panel
+
+        levelBadge = badgeGO.GetComponent<RectTransform>();
+        levelBadge.anchorMin = levelBadge.anchorMax = new Vector2(0.5f, 0.5f);
+        levelBadge.pivot = new Vector2(0.5f, 0.5f);
+        levelBadge.sizeDelta = new Vector2(200f, 200f);
+        levelBadge.anchoredPosition = Vector2.zero;
+
+        Image img = badgeGO.GetComponent<Image>();
+        img.sprite = levelBadgeSprite;
+        img.preserveAspect = true;
+        img.raycastTarget = false;
+
+        // Label, a child of the badge that stretches over it
+        GameObject textGO = new GameObject("LevelBadgeText", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textGO.transform.SetParent(levelBadge, false);
+
+        RectTransform textRect = textGO.GetComponent<RectTransform>();
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = Vector2.zero;
+        textRect.offsetMax = Vector2.zero;
+
+        levelBadgeText = textGO.GetComponent<TextMeshProUGUI>();
+        levelBadgeText.alignment = TextAlignmentOptions.Center;
+        levelBadgeText.fontSize = 26;
+        levelBadgeText.color = levelBadgeTextColor;
+        levelBadgeText.raycastTarget = false;
+
+        badgeGO.SetActive(false);
     }
 }

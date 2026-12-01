@@ -16,6 +16,7 @@ public class PlayerController : MonoBehaviour
     [Header("Stun Visual")]
     [SerializeField] private GameObject _stunIndicator;
 
+    [SerializeField] private float _stopDecel = 40f; // higher = quicker stop
     public PlayerState CurrentState { get; private set; }
     public bool IsGrounded => _isGrounded;
 
@@ -35,6 +36,7 @@ public class PlayerController : MonoBehaviour
     private float _noJumpTimer;
 
     private float _knockbackTimer;
+    private bool _inputLocked;
 
     public bool IsStunned => _stunTimer > 0f;
 
@@ -49,6 +51,15 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        if (_inputLocked)
+        {
+            _moveInput = 0f;
+            return;
+        }
+
+        _moveInput = 0f;
+        // ...rest of your existing Update code unchanged
+
         _moveInput = 0f;
 
         if (Keyboard.current == null)
@@ -66,6 +77,16 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (_inputLocked)
+        {
+            // Ease horizontal motion to rest. Gravity keeps running, so mid-air
+            // players fall normally.
+            float x = Mathf.MoveTowards(_rb.linearVelocity.x, 0f, _stopDecel * Time.fixedDeltaTime);
+            _rb.linearVelocity = new Vector2(x, _rb.linearVelocity.y);
+            _jumpPressed = false;
+            UpdateState();
+            return;
+        }
         _isGrounded = CheckGround();
 
         // Knockback: let the push play out and ignore input.
@@ -234,4 +255,17 @@ public class PlayerController : MonoBehaviour
 
         Gizmos.DrawWireCube(feet, _groundCheckSize);
     }
+
+    // Call with true when the level ends. Blocks walking and jumping.
+    public void SetInputLocked(bool locked)
+    {
+        _inputLocked = locked;
+
+        if (locked)
+        {
+            _moveInput = 0f;
+            _jumpPressed = false;
+        }
+    }
+
 }

@@ -3130,6 +3130,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 267343495168908345, guid: 80c1ed4a163931845b6669f71c5c2364, type: 3}
+      propertyPath: wand
+      value: 
+      objectReference: {fileID: 851013464}
     - target: {fileID: 1646167328873963190, guid: 80c1ed4a163931845b6669f71c5c2364, type: 3}
       propertyPath: m_fontSize
       value: 100

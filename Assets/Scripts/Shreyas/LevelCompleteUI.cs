@@ -9,8 +9,11 @@ public class LevelCompleteUI : MonoBehaviour
     [SerializeField] private CanvasGroup canvasGroup;
     [SerializeField] private TMP_Text ingredientsText;
     [SerializeField] private IngredientData flourIngredient;
+    [SerializeField] private WandFire1 wand;
 
     [SerializeField] private float fadeDuration = 0.5f;
+    [SerializeField] private float slowMoScale = 0.25f;
+    [SerializeField] private float slowMoTime = 0.6f;
 
     private void Start()
     {
@@ -19,13 +22,23 @@ public class LevelCompleteUI : MonoBehaviour
 
     public void ShowLevelComplete()
     {
-        int count = Inventory1.Instance.GetTotalIngredientCount();
+        Debug.Log("ShowLevelComplete called");
 
-        ingredientsText.text = "Ingredients Collected: " + count;
-
+        // Show the panel first so it appears even if the results code fails.
         panel.SetActive(true);
+        LevelState.IsComplete = true;
+
+        var player = FindAnyObjectByType<PlayerController>();
+        if (player != null)
+            player.SetInputLocked(true);
+
+        if (Inventory1.Instance != null && ingredientsText != null)
+            ingredientsText.text = "Ingredients Collected: " + Inventory1.Instance.GetTotalIngredientCount();
+        else
+            Debug.LogWarning("Results not set: check Inventory1 and the Ingredients Text slot.", this);
 
         StartCoroutine(FadeIn());
+        StartCoroutine(SlowToFinish());
     }
 
     private IEnumerator FadeIn()
@@ -35,17 +48,10 @@ public class LevelCompleteUI : MonoBehaviour
         canvasGroup.blocksRaycasts = false;
 
         float time = 0f;
-
         while (time < fadeDuration)
         {
-            time += Time.deltaTime;
-
-            canvasGroup.alpha = Mathf.Lerp(
-                0f,
-                1f,
-                time / fadeDuration
-            );
-
+            time += Time.unscaledDeltaTime;
+            canvasGroup.alpha = Mathf.Lerp(0f, 1f, time / fadeDuration);
             yield return null;
         }
 
@@ -54,8 +60,26 @@ public class LevelCompleteUI : MonoBehaviour
         canvasGroup.blocksRaycasts = true;
     }
 
+    private IEnumerator SlowToFinish()
+    {
+        float start = Time.timeScale;
+        float t = 0f;
+
+        while (t < slowMoTime)
+        {
+            t += Time.unscaledDeltaTime;
+            Time.timeScale = Mathf.Lerp(start, slowMoScale, t / slowMoTime);
+            yield return null;
+        }
+
+        Time.timeScale = slowMoScale;
+    }
+
     public void BackToBakery()
     {
+        StopAllCoroutines();
+        Time.timeScale = 1f;
+        LevelState.IsComplete = false;
         SceneManager.LoadScene("Bakery");
     }
 }

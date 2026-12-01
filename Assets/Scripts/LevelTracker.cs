@@ -93,4 +93,10 @@ public class LevelTracker : MonoBehaviour
         _alive--;
         Check();
     }
+
+    void Awake()
+    {
+        LevelState.Reset();
+        Time.timeScale = 1f;
+    }
 }

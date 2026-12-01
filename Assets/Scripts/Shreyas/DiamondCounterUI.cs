@@ -82,7 +82,7 @@ public class DiamondCounterUI : MonoBehaviour
     {
         if (diamondAmountText != null)
         {
-            diamondAmountText.text = "Diamonds " + amount;
+            diamondAmountText.text = amount.ToString();
         }
         else
         {

@@ -69,7 +69,7 @@ public class CoinCounterUI : MonoBehaviour
     {
         if (coinAmountText != null)
         {
-            coinAmountText.text = "Coins " + amount;
+            coinAmountText.text = amount.ToString();
         }
         else
         {
