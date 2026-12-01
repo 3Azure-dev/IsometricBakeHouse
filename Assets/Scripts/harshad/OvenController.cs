@@ -220,7 +220,7 @@ public class OvenController : MonoBehaviour, IFoodReadyProvider // <-- FIX 1: Ad
 
         if (BakeryAudioManager.Instance != null)
         {
-            BakeryAudioManager.Instance.PlayCookingStart(soundStation);
+            BakeryAudioManager.Instance.PlayCookingStart(soundStation, transform);
         }
 
         OnCookingStateChanged?.Invoke();

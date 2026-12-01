@@ -24,9 +24,17 @@ public class LevelCompleteUI : MonoBehaviour
     {
         Debug.Log("ShowLevelComplete called");
 
-        // Show the panel first so it appears even if the results code fails.
         panel.SetActive(true);
         LevelState.IsComplete = true;
+
+        // Stop the wand aiming and firing.
+        if (wand != null)
+        {
+            wand.enabled = false;
+
+            var aim = wand.GetComponent<WandAim>();
+            if (aim != null) aim.enabled = false;
+        }
 
         var player = FindAnyObjectByType<PlayerController>();
         if (player != null)

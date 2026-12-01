@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class BakeryAudioManager : MonoBehaviour
 {
@@ -29,12 +30,25 @@ public class BakeryAudioManager : MonoBehaviour
     [SerializeField] private AudioClip customerArrives;
     [SerializeField] private AudioClip dirtyPlatePickup;
     [Range(0f, 2f)][SerializeField] private float dirtyPlatePickupVolume = 1f;
+    [Range(0.5f, 2f)][SerializeField] private float stovePitch = 1f;
+    [Range(0.5f, 2f)][SerializeField] private float pizzaStonePitch = 1f;
+
     [Header("Individual Volume")]
     [Range(0f, 1f)][SerializeField] private float cookingStartVolume = 0.7f;
     [Range(0f, 1f)][SerializeField] private float cookingDoneVolume = 0.8f;
     [Range(0f, 1f)][SerializeField] private float dishServedVolume = 0.7f;
     [Range(0f, 1f)][SerializeField] private float coinsEarnedVolume = 0.7f;
     [Range(0f, 1f)][SerializeField] private float customerArrivesVolume = 0.7f;
+
+    [Header("Distance fade (Stove, Oven, Pizza Stone)")]
+    [Tooltip("Full volume inside this distance (world units)")]
+    [FormerlySerializedAs("stoveFullVolumeDistance"), SerializeField] private float fadeFullVolumeDistance = 3f;
+    [Tooltip("Silent at this distance and beyond")]
+    [FormerlySerializedAs("stoveSilentDistance"), SerializeField] private float fadeSilentDistance = 12f;
+    [Tooltip("Leave empty to find the object tagged Player")]
+    [SerializeField] private Transform playerTransform;
+
+    private Transform stoveEmitter, ovenEmitter, pizzaStoneEmitter;
 
     private Wallet subscribedWallet;
     private int lastKnownCoins;
@@ -85,18 +99,27 @@ public class BakeryAudioManager : MonoBehaviour
 
     // --- COOKING SOUND METHODS ---
 
-    public void PlayCookingStart(CookingStation station = CookingStation.Oven)
+    public void PlayCookingStart(CookingStation station = CookingStation.Oven, Transform emitter = null)
     {
-        AudioSource src; AudioClip clip; float vol;
+        AudioSource src; AudioClip clip; float vol; float pitch;
 
         switch (station)
         {
             case CookingStation.Stove:
-                src = stoveSource; clip = stoveLoop; vol = stoveLoopVolume; break;
+                src = stoveSource; clip = stoveLoop; pitch = stovePitch;
+                stoveEmitter = emitter;
+                vol = stoveLoopVolume * DistanceFactor(stoveEmitter);
+                break;
             case CookingStation.PizzaStone:
-                src = pizzaStoneSource; clip = pizzaStoneLoop; vol = pizzaStoneLoopVolume; break;
-            default: // Oven: unchanged, uses the existing clip
-                src = cookingLoopSource; clip = cookingStart; vol = cookingStartVolume; break;
+                src = pizzaStoneSource; clip = pizzaStoneLoop; pitch = pizzaStonePitch;
+                pizzaStoneEmitter = emitter;
+                vol = pizzaStoneLoopVolume * DistanceFactor(pizzaStoneEmitter);
+                break;
+            default: // Oven
+                src = cookingLoopSource; clip = cookingStart; pitch = 1f;
+                ovenEmitter = emitter;
+                vol = cookingStartVolume * DistanceFactor(ovenEmitter);
+                break;
         }
 
         if (src == null || clip == null)
@@ -109,17 +132,19 @@ public class BakeryAudioManager : MonoBehaviour
 
         src.clip = clip;
         src.volume = vol;
+        src.pitch = pitch;
         src.Play();
     }
 
     public void StopCookingSound(CookingStation station = CookingStation.Oven)
     {
-        AudioSource src = station switch
+        AudioSource src;
+        switch (station)
         {
-            CookingStation.Stove => stoveSource,
-            CookingStation.PizzaStone => pizzaStoneSource,
-            _ => cookingLoopSource
-        };
+            case CookingStation.Stove: src = stoveSource; stoveEmitter = null; break;
+            case CookingStation.PizzaStone: src = pizzaStoneSource; pizzaStoneEmitter = null; break;
+            default: src = cookingLoopSource; ovenEmitter = null; break;
+        }
 
         if (src != null) src.Stop();
     }
@@ -151,6 +176,7 @@ public class BakeryAudioManager : MonoBehaviour
     {
         PlaySound(dirtyPlatePickup, dirtyPlatePickupVolume);
     }
+
     private void PlaySound(AudioClip clip, float volume)
     {
         if (clip == null)
@@ -213,5 +239,40 @@ public class BakeryAudioManager : MonoBehaviour
         src.spatialBlend = 0f;
         src.outputAudioMixerGroup = audioSource.outputAudioMixerGroup; // keeps your volume sliders working
         return src;
+    }
+
+    // --- DISTANCE FADE ---
+
+    private void Update()
+    {
+        FadeLoop(stoveSource, stoveEmitter, stoveLoopVolume);
+        FadeLoop(pizzaStoneSource, pizzaStoneEmitter, pizzaStoneLoopVolume);
+        FadeLoop(cookingLoopSource, ovenEmitter, cookingStartVolume);
+    }
+
+    private void FadeLoop(AudioSource src, Transform emitter, float baseVolume)
+    {
+        if (src == null || emitter == null || !src.isPlaying) return;
+        src.volume = baseVolume * DistanceFactor(emitter);
+    }
+
+    private float DistanceFactor(Transform emitter)
+    {
+        if (emitter == null) return 1f;
+
+        if (playerTransform == null)
+        {
+            GameObject p = GameObject.FindWithTag("Player");
+            if (p == null) return 1f; // no player found: stay at normal volume
+            playerTransform = p.transform;
+        }
+
+        // flat distance on the floor, ignoring height
+        Vector3 a = playerTransform.position;
+        Vector3 b = emitter.position;
+        a.y = 0f; b.y = 0f;
+
+        float t = Mathf.InverseLerp(fadeFullVolumeDistance, fadeSilentDistance, Vector3.Distance(a, b));
+        return 1f - Mathf.SmoothStep(0f, 1f, t);
     }
 }

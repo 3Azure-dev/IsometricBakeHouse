@@ -27481,11 +27481,16 @@ MonoBehaviour:
   customerArrives: {fileID: 8300000, guid: 0faa60cb01fb40143bd0fe758e503b37, type: 3}
   dirtyPlatePickup: {fileID: 8300000, guid: 295e6fe03f45bd0489f56a382e8e279b, type: 3}
   dirtyPlatePickupVolume: 2
+  stovePitch: 2
+  pizzaStonePitch: 2
   cookingStartVolume: 0.8
   cookingDoneVolume: 0.8
   dishServedVolume: 0.8
   coinsEarnedVolume: 0.8
   customerArrivesVolume: 0.8
+  stoveFullVolumeDistance: 3
+  stoveSilentDistance: 12
+  playerTransform: {fileID: 1001104578}
 --- !u!1 &1994527410 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 51fe57173b8c5a741ab15029847603ae, type: 3}

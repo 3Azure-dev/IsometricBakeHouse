@@ -176,7 +176,7 @@ public class StoveController : MonoBehaviour, IFoodReadyProvider
 
         if (BakeryAudioManager.Instance != null)
         {
-            BakeryAudioManager.Instance.PlayCookingStart(CookingStation.Stove);
+            BakeryAudioManager.Instance.PlayCookingStart(BakeryAudioManager.CookingStation.Stove, transform);
         }
 
 
