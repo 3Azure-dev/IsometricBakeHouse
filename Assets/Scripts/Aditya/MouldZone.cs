@@ -28,8 +28,12 @@ public class MouldZone : MonoBehaviour
     public float CooldownDuration => _settings != null ? _settings.cooldown : 0f;
     private bool _playerInside;
     private bool _used;
+    private CircleCollider2D _area;
 
     private bool _mouldWaiting; // mould is placed, creatures come when the player leaves
+
+    public bool IsUsed => _used;
+    public Vector3 PlacementCenter => transform.TransformPoint(_area.offset);
 
     private void Awake()
     {
@@ -43,13 +47,11 @@ public class MouldZone : MonoBehaviour
             _cooldownSceneHandle = currentSceneHandle;
         }
 
-        CircleCollider2D zone = GetComponent<CircleCollider2D>();
-        zone.isTrigger = true;
+        _area = GetComponent<CircleCollider2D>();
+        _area.isTrigger = true;
 
         if (_settings != null)
-        {
-            zone.radius = _settings.zoneRadius;
-        }
+            _area.radius = _settings.zoneRadius;
     }
     private void Update()
     {

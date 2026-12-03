@@ -618,6 +618,7 @@ GameObject:
   - component: {fileID: 2082979019204584320}
   - component: {fileID: 4957124612616788369}
   - component: {fileID: 7473890196725838621}
+  - component: {fileID: 2752624632945185481}
   m_Layer: 5
   m_Name: HUD
   m_TagString: Untagged
@@ -726,6 +727,21 @@ MonoBehaviour:
   creaturesText: {fileID: 5352506739172124990}
   exitStatusText: {fileID: 6291863846043908149}
   zonesFill: {fileID: 0}
+--- !u!114 &2752624632945185481
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7420422031706857573}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2a7470a60fe456f8dbe0f0840bdd5a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HuntEdgeIndicators
+  badgeBackground: {fileID: 21300000, guid: 058efe0a1c8342ed80a195d1bdd03a44, type: 3}
+  zoneIcon: {fileID: 21300000, guid: 70c0edbd3c9979f4e955ffc9f2d16dea, type: 3}
+  countFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
 --- !u!1001 &6165787528025406924
 PrefabInstance:
   m_ObjectHideFlags: 0
