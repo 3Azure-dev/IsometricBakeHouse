@@ -105,12 +105,12 @@ TextureImporter:
       name: middle_ground_0
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 2048
-        height: 1152
-      alignment: 0
-      pivot: {x: 0, y: 0}
+        x: 816
+        y: 470
+        width: 576
+        height: 340
+      alignment: 9
+      pivot: {x: 0.5, y: 0.35}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -127,7 +127,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 007f076e019bd1b4dac8b115fa23d2f8
     internalID: 0
     vertices: []
     indices: 
