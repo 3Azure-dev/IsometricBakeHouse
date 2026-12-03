@@ -10516,6 +10516,10 @@ PrefabInstance:
       propertyPath: wand
       value: 
       objectReference: {fileID: 7636890777690186297}
+    - target: {fileID: 955416792845594766, guid: 80c1ed4a163931845b6669f71c5c2364, type: 3}
+      propertyPath: m_SortingOrder
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 1646167328873963190, guid: 80c1ed4a163931845b6669f71c5c2364, type: 3}
       propertyPath: m_fontSize
       value: 100
@@ -10671,6 +10675,10 @@ PrefabInstance:
     - target: {fileID: 6517191769589077406, guid: 80c1ed4a163931845b6669f71c5c2364, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7403966774342552071, guid: 80c1ed4a163931845b6669f71c5c2364, type: 3}
+      propertyPath: m_Color.a
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7669909496339198078, guid: 80c1ed4a163931845b6669f71c5c2364, type: 3}
       propertyPath: m_fontSize
