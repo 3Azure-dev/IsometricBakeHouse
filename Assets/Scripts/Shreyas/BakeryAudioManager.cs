@@ -10,8 +10,8 @@ public class BakeryAudioManager : MonoBehaviour
     [Header("New Station Cooking Loops (Oven keeps the existing Cooking Start clip)")]
     [SerializeField] private AudioClip stoveLoop;
     [SerializeField] private AudioClip pizzaStoneLoop;
-    [Range(0f, 1f)][SerializeField] private float stoveLoopVolume = 0.5f;
-    [Range(0f, 1f)][SerializeField] private float pizzaStoneLoopVolume = 0.5f;
+    [Range(0f, 2f)][SerializeField] private float stoveLoopVolume = 0.5f;
+    [Range(0f, 2f)][SerializeField] private float pizzaStoneLoopVolume = 0.5f;
 
     private AudioSource stoveSource, pizzaStoneSource;
 

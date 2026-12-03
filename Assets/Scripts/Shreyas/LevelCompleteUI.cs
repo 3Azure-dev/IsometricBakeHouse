@@ -70,6 +70,8 @@ public class LevelCompleteUI : MonoBehaviour
 
     private IEnumerator SlowToFinish()
     {
+        Debug.Log("SlowToFinish started, timeScale = " + Time.timeScale);
+
         float start = Time.timeScale;
         float t = 0f;
 
@@ -81,6 +83,7 @@ public class LevelCompleteUI : MonoBehaviour
         }
 
         Time.timeScale = slowMoScale;
+        Debug.Log("SlowToFinish finished, timeScale = " + Time.timeScale);
     }
 
     public void BackToBakery()

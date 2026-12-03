@@ -23339,7 +23339,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_TargetDisplay: 0
 --- !u!224 &1667064761
 RectTransform:
@@ -27470,8 +27470,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BakeryAudioManager
   stoveLoop: {fileID: 8300000, guid: d3111c25f0425e041b346f14d41ed49d, type: 3}
   pizzaStoneLoop: {fileID: 8300000, guid: 0ee9dc91c43103f47a3a124da3bfb3e2, type: 3}
-  stoveLoopVolume: 0.5
-  pizzaStoneLoopVolume: 0.5
+  stoveLoopVolume: 2
+  pizzaStoneLoopVolume: 2
   audioSource: {fileID: 1989588314}
   cookingLoopSource: {fileID: 0}
   cookingStart: {fileID: 8300000, guid: 8c93dfa2757d09e4dbe09b1d01a17552, type: 3}
@@ -27488,8 +27488,8 @@ MonoBehaviour:
   dishServedVolume: 0.8
   coinsEarnedVolume: 0.8
   customerArrivesVolume: 0.8
-  stoveFullVolumeDistance: 3
-  stoveSilentDistance: 12
+  fadeFullVolumeDistance: 3
+  fadeSilentDistance: 12
   playerTransform: {fileID: 1001104578}
 --- !u!1 &1994527410 stripped
 GameObject:
