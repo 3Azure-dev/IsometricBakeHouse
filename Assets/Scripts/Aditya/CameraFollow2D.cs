@@ -8,6 +8,8 @@ public class CameraFollow2D : MonoBehaviour
     [SerializeField] private Transform _target;
     [SerializeField] private Vector2 _offset = new Vector2(0f, 1.5f);
 
+    public Transform Target => _target;
+
     [Header("Smoothing")]
     [SerializeField] private float _smoothTime = 0.2f;
 
