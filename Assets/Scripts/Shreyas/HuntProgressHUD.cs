@@ -8,6 +8,7 @@ public class HuntProgressHUD : MonoBehaviour
     [SerializeField] private TMP_Text zonesText;
     [SerializeField] private TMP_Text zonesCountText;
     [SerializeField] private TMP_Text creaturesText;
+    [SerializeField] private TMP_Text escapedText;   // add under creaturesText
     [SerializeField] private TMP_Text exitStatusText;
 
     [Header("Zones Progress Bar")]
@@ -39,6 +40,9 @@ public class HuntProgressHUD : MonoBehaviour
         UpdateZonesText();
         UpdateCreaturesText();
 
+        LevelTracker.EscapedChanged += OnEscapedChanged;
+        UpdateEscapedText(0);   // fresh hunt starts at 0
+
         // Hide the exit message until the level is empty.
         if (exitStatusText != null)
         {
@@ -60,6 +64,8 @@ public class HuntProgressHUD : MonoBehaviour
         // DoughCreature.CopyPopped -= OnCreatureRemoved;
 
         LevelTracker.LevelEmpty -= OnLevelEmpty;
+
+        LevelTracker.EscapedChanged -= OnEscapedChanged;
     }
 
     private void OnMouldPlaced(MouldZone zone)
@@ -124,5 +130,13 @@ public class HuntProgressHUD : MonoBehaviour
             exitStatusText.text = "Exit open";
             exitStatusText.gameObject.SetActive(true);
         }
+    }
+
+    private void OnEscapedChanged(int total) => UpdateEscapedText(total);
+
+    private void UpdateEscapedText(int total)
+    {
+        if (escapedText != null)
+            escapedText.text = $"Creatures Escaped: {total}";
     }
 }

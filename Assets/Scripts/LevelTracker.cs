@@ -13,6 +13,10 @@ public class LevelTracker : MonoBehaviour
     [SerializeField] private int _caught;
     [SerializeField] private int _escaped;
 
+    public static event Action<int> EscapedChanged;   // add this line
+
+    public int Escaped => _escaped;                   // and this one
+
     private bool _fired; // so the event only fires one time
 
     public int Caught => _caught;
@@ -60,6 +64,7 @@ public class LevelTracker : MonoBehaviour
     {
         _alive--;
         _escaped++;
+        EscapedChanged?.Invoke(_escaped);   // this line was missing
         Check();
     }
 
