@@ -243,11 +243,38 @@ public class BakeryAudioManager : MonoBehaviour
 
     // --- DISTANCE FADE ---
 
+    private bool loopsPaused;
+
     private void Update()
     {
+        bool paused = Time.timeScale == 0f;
+
+        if (paused != loopsPaused)
+        {
+            loopsPaused = paused;
+            if (paused) PauseLoops();
+            else ResumeLoops();
+        }
+
+        if (paused) return; // no distance fading while paused
+
         FadeLoop(stoveSource, stoveEmitter, stoveLoopVolume);
         FadeLoop(pizzaStoneSource, pizzaStoneEmitter, pizzaStoneLoopVolume);
         FadeLoop(cookingLoopSource, ovenEmitter, cookingStartVolume);
+    }
+
+    private void PauseLoops()
+    {
+        if (stoveSource != null) stoveSource.Pause();
+        if (pizzaStoneSource != null) pizzaStoneSource.Pause();
+        if (cookingLoopSource != null) cookingLoopSource.Pause();
+    }
+
+    private void ResumeLoops()
+    {
+        if (stoveSource != null) stoveSource.UnPause();
+        if (pizzaStoneSource != null) pizzaStoneSource.UnPause();
+        if (cookingLoopSource != null) cookingLoopSource.UnPause();
     }
 
     private void FadeLoop(AudioSource src, Transform emitter, float baseVolume)
