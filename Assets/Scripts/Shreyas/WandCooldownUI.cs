@@ -14,6 +14,15 @@ public class WandCooldownUI : MonoBehaviour
     [SerializeField] private Vector2 iconSize = new Vector2(64f, 64f);
     [Tooltip("How far above the timer text the icon sits (in canvas units).")]
     [SerializeField] private float iconOffsetY = 60f;
+    [Header("Manual icon (optional)")]
+    [Tooltip("An icon you placed in the prefab yourself. If set, the script uses it instead of creating one.")]
+    [SerializeField] private GameObject manualWandIcon;
+
+    [Tooltip("Rotation of the small wand icon in degrees")]
+    [SerializeField] private float iconRotationZ = 0f;
+
+    [Header("Mohan wand art (hidden when the wand is ready)")]
+    [SerializeField] private GameObject[] artObjects; // Background, SlotEmpty, CooldownFill
 
     [Header("Visuals")]
     [SerializeField] private Color normalColor = Color.white;
@@ -26,7 +35,15 @@ public class WandCooldownUI : MonoBehaviour
 
     private void Awake()
     {
-        CreateWandIcon();
+        if (manualWandIcon != null)
+        {
+            wandIconObject = manualWandIcon;     // use the icon you placed
+            wandIconObject.SetActive(false);     // hidden until on cooldown
+        }
+        else
+        {
+            CreateWandIcon();                    // old behaviour
+        }
     }
 
     // Builds a UI Image next to the timer text and gives it the sprite.
@@ -46,6 +63,7 @@ public class WandCooldownUI : MonoBehaviour
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.anchoredPosition = textRect.anchoredPosition + new Vector2(0f, iconOffsetY);
         rect.sizeDelta = iconSize;
+        rect.localRotation = Quaternion.Euler(0f, 0f, iconRotationZ);
 
         Image img = wandIconObject.GetComponent<Image>();
         img.sprite = wandSprite;
@@ -90,6 +108,7 @@ public class WandCooldownUI : MonoBehaviour
         // Wand icon: visible only while on cooldown
         if (wandIconObject != null)
             wandIconObject.SetActive(isOnCooldown);
+        SetArtVisible(isOnCooldown);
 
         if (flashTimer > 0f) flashTimer -= Time.deltaTime;
 
@@ -100,8 +119,19 @@ public class WandCooldownUI : MonoBehaviour
             return;
         }
 
-        if (wand == null) return;
 
-        // ...rest of the method unchanged
+        if (wand == null) return;
     }
+        private void SetArtVisible(bool visible)
+    {
+        if (artObjects == null) return;
+        foreach (GameObject go in artObjects)
+            if (go != null) go.SetActive(visible);
+    }
+
+
+    // ...rest of the method unchanged
+
+
+
 }
