@@ -88,7 +88,7 @@ public class ExpansionPlotManager : MonoBehaviour
 
         // 1. ENABLE the floor and the new walls group
         plot.expansionFloor.SetActive(true);
-        if (plot.newWalls != null) plot.newWalls.SetActive(true); // Turns on all walls in the group!
+       
 
         Vector3 targetFloorScale = floorT.localScale;
         Vector3 targetBlockerScale = blockerT.localScale;
@@ -117,6 +117,7 @@ public class ExpansionPlotManager : MonoBehaviour
 
         // 4. Clean up
         floorT.localScale = targetFloorScale;
+        if (plot.newWalls != null) plot.newWalls.SetActive(true);
         plot.blocker.SetActive(false);
 
         // --- ADD THIS: Rebuild NavMesh so customers can walk into the new area ---
