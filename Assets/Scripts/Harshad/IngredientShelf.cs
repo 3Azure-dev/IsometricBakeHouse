@@ -125,6 +125,31 @@ public class IngredientShelf : MonoBehaviour
 
     public string LastDepositSummary { get; private set; } = "";
 
+    // ---------- used by SaveSystem (SCRUM-750) ----------
+
+    public static int GetSavedAmount(IngredientType type)
+    {
+        if (savedStock == null) return 0;
+        return savedStock.TryGetValue(type, out int amount) ? amount : 0;
+    }
+
+    public static void RestoreSavedAmount(IngredientType type, int amount)
+    {
+        if (savedStock == null) return;
+        savedStock[type] = Mathf.Max(0, amount);
+    }
+
+    public static bool TryTypeFromName(string ingredientName, out IngredientType type)
+    {
+        return TryGetType(ingredientName, out type);
+    }
+
+    // After a relaunch the bag must not be put back on the shelf
+    public void MarkVisitAlreadyDeposited()
+    {
+        depositedThisVisit = true;
+    }
+
     // Called on every E at the shelf. Only the first E of each visit really deposits,
     // so the things you just took are not put straight back.
     public int DepositOncePerVisit()
