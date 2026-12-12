@@ -1055,7 +1055,7 @@ public class CustomerController : MonoBehaviour
     {
 
         if (bodyCollider == null) bodyCollider = GetComponent<Collider>();
-        if (bodyCollider != null) bodyCollider.isTrigger = false;
+        if (bodyCollider != null) bodyCollider.isTrigger = true;
 
         arrivalBellPlayed = false;
 

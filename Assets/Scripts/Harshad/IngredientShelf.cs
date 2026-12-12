@@ -219,6 +219,12 @@ public class IngredientShelf : MonoBehaviour
             : 0;
     }
 
+    // The HUD uses this list to build its icons
+    public IngredientData[] KnownIngredients
+    {
+        get { return knownIngredients; }
+    }
+
     // --------------------------------------------------
     // TAKE FROM THE SHELF INTO THE BAG
     // --------------------------------------------------

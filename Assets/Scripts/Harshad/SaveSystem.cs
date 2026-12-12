@@ -30,6 +30,7 @@ public class SaveSystem : MonoBehaviour
         public List<IngredientEntry> ingredients = new List<IngredientEntry>();
         public List<IngredientEntry> shelfIngredients = new List<IngredientEntry>();
         public bool startingGranted;
+        public List<BuiltItem> builtItems = new List<BuiltItem>();
 
 
     }
@@ -215,7 +216,8 @@ public class SaveSystem : MonoBehaviour
         }
 
         data.startingGranted = StartingStateInitializer.WasGranted;
-        data.version = 2;
+        data.builtItems = BakeryProgress.Instance.GetBuiltItems();
+        data.version = 3;
 
         File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
 
@@ -258,6 +260,9 @@ public class SaveSystem : MonoBehaviour
                 if (Enum.TryParse(name, out FoodType food))
                     BakeryProgress.Instance.UnlockRecipe(food);
             }
+
+            if (data.version >= 3)
+                BakeryProgress.Instance.RestoreBuiltItems(data.builtItems);
         }
 
         if (DayNightClock.Instance != null)

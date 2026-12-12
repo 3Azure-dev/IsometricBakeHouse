@@ -68,9 +68,15 @@ public class CustomerSpawner : MonoBehaviour
     {
         shopIsOpen = isOpen;
 
+        // SCRUM-752: closing the shop sends everyone in the door line home
+        if (!isOpen && CustomerManager.Instance != null)
+        {
+            CustomerManager.Instance.SendDoorQueueHome();
+        }
+
         Debug.Log(isOpen
             ? "CustomerSpawner: shop opened. Customers can come."
-            : "CustomerSpawner: shop closed. No new customers.");
+            : "CustomerSpawner: shop closed. The waiting line goes home. No new customers.");
     }
 
     private void OnDestroy()

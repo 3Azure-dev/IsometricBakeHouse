@@ -134,6 +134,17 @@ public class BakeryProgress : MonoBehaviour
     // A copy, so nobody edits the saved list by accident
     public List<BuiltItem> GetBuiltItems() => new List<BuiltItem>(builtItems);
 
+    public event Action BuiltItemsRestored;
+
+    public void RestoreBuiltItems(List<BuiltItem> items)
+    {
+        builtItems.Clear();
+        if (items != null) builtItems.AddRange(items);
+
+        Changed?.Invoke(ProgressChange.BuiltItems);
+        BuiltItemsRestored?.Invoke();
+    }
+
     // ---------------- EXPANSION PLOTS (1, 2, 3) ----------------
 
     public bool HasPlot(int plot) => plots.Contains(plot);

@@ -30,6 +30,7 @@ public class BuildPlacer : MonoBehaviour
     private float currentYaw;   // 0, 90, 180, 270
     // State: Placing while a ghost exists, Idle otherwise
     public bool IsPlacing => ghost != null;
+    public FurnitureData[] Catalogue => catalogue;
 
     private void Awake()
     {

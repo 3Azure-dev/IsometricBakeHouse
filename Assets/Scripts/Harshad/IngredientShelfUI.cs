@@ -152,21 +152,21 @@ public class IngredientShelfUI : MonoBehaviour
         if (!isOpen || currentShelf == null)
             return;
 
-        bool success = currentShelf.TakeIngredient(ingredient, 1);
+        // Hold Shift to take up to 5 at once
+        int wanted = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? 5 : 1;
+        int taken = 0;
 
-        if (success)
+        for (int i = 0; i < wanted; i++)
         {
-            if (messageText != null)
-            {
-                messageText.text = "Collected " + ingredient + ".";
-            }
+            if (!currentShelf.TakeIngredient(ingredient, 1)) break;
+            taken++;
         }
-        else
+
+        if (messageText != null)
         {
-            if (messageText != null)
-            {
-                messageText.text = "No " + ingredient + " available.";
-            }
+            messageText.text = taken > 0
+                ? "Collected " + taken + " " + ingredient + "."
+                : "No " + ingredient + " available.";
         }
 
         RefreshAmounts();

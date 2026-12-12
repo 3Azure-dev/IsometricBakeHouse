@@ -18,7 +18,7 @@ MonoBehaviour:
   appeal: 2
   seats: 0
   blueprintDiamonds: 25
-  prefab: {fileID: 0}
+  prefab: {fileID: 778395679965470573, guid: e89bf597f6df7094282d35ff3b96ba75, type: 3}
   materialBoxes: 1
-  itemId: Counter_Bar
+  itemId: Table_Basic
   materialId: Wood

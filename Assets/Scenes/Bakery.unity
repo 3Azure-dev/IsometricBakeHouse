@@ -10585,6 +10585,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: BuildPlacer
       objectReference: {fileID: 0}
+    - target: {fileID: 8226765809993793703, guid: 89a926cd6445baa4a8e28cc29d926e11, type: 3}
+      propertyPath: catalogue.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8226765809993793703, guid: 89a926cd6445baa4a8e28cc29d926e11, type: 3}
+      propertyPath: 'catalogue.Array.data[1]'
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 8226765809993793703, guid: 89a926cd6445baa4a8e28cc29d926e11, type: 3}
+      propertyPath: 'catalogue.Array.data[2]'
+      value: 
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -13236,7 +13248,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Tale 1
+  m_text: Take 1
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -14799,7 +14811,7 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 1
+  m_ScrollSensitivity: 20
   m_Viewport: {fileID: 1330716247}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 1924275127}
