@@ -5,9 +5,6 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// SCRUM: Save and load progress between play sessions.
-// Saves: coins, diamonds, ingredients (bag + shelf), level, recipes, equipment, day number.
-// Not saved this sprint: built furniture and plots.
 public class SaveSystem : MonoBehaviour
 {
     public static SaveSystem Instance { get; private set; }
@@ -31,6 +28,10 @@ public class SaveSystem : MonoBehaviour
         public List<string> recipes = new List<string>();
         public List<string> foods = new List<string>();
         public List<IngredientEntry> ingredients = new List<IngredientEntry>();
+        public List<IngredientEntry> shelfIngredients = new List<IngredientEntry>();
+        public bool startingGranted;
+
+
     }
 
     [Tooltip("Drag ALL 9 ingredient assets here, so saved names can be turned back into assets")]
@@ -41,13 +42,12 @@ public class SaveSystem : MonoBehaviour
     [Tooltip("How often the shelf stock is remembered (seconds), so a quit during a hunt still saves it")]
     [SerializeField] private float shelfCacheSeconds = 2f;
 
-    // new, next to the other fields
     public static event Action GameReset;
     private DayNightClock subscribedClock;
 
-    private bool scheduled;      // a load is already planned
-    private bool skipLoad;       // New Game was pressed
-    private bool ready;          // the bakery has started, so saving is safe
+    private bool scheduled;      
+    private bool skipLoad;       
+    private bool ready;          
     private bool subscribedToClock;
 
     private readonly Dictionary<string, int> shelfCache = new Dictionary<string, int>();
@@ -62,7 +62,7 @@ public class SaveSystem : MonoBehaviour
         get { return File.Exists(SavePath); }
     }
 
-    // ---------------- SETUP ----------------
+   
 
     private void Awake()
     {
@@ -103,7 +103,7 @@ public class SaveSystem : MonoBehaviour
 
         if (scheduled)
         {
-            StartCoroutine(ResubscribeNextFrame());   // Bakery reloaded: hook up the new clock
+            StartCoroutine(ResubscribeNextFrame());   
             return;
         }
 
@@ -111,7 +111,7 @@ public class SaveSystem : MonoBehaviour
         StartCoroutine(LoadNextFrame());
     }
 
-    // Wait one frame so Inventory1 and DayNightClock have woken up
+   
     private IEnumerator LoadNextFrame()
     {
         yield return null;
@@ -145,15 +145,15 @@ public class SaveSystem : MonoBehaviour
             File.Delete(SavePath);
 
         shelfCache.Clear();
-        ready = false;        // nothing may be saved until the new bakery has started
-        scheduled = false;    // the next Bakery load starts a fresh game
+        ready = false;       
+        scheduled = false;    
         skipLoad = true;
 
         if (GameReset != null) GameReset();
         Debug.Log("SaveSystem: new game. Save deleted and stats reset.");
     }
 
-    // ---------------- SAVE ----------------
+   
 
     private void OnApplicationQuit()
     {
@@ -162,7 +162,6 @@ public class SaveSystem : MonoBehaviour
 
     public void Save()
     {
-        // Never save before the bakery has started, or we would overwrite the file with an empty game
         if (!ready) return;
         if (Wallet.Instance == null || BakeryProgress.Instance == null) return;
 
@@ -191,26 +190,32 @@ public class SaveSystem : MonoBehaviour
 
         foreach (FoodType carried in PlayerFoodInventory.SnapshotCarried())
             data.foods.Add(carried.ToString());
-        // Ingredients = what is in the bag + what is on the shelf
-        Dictionary<string, int> totals = new Dictionary<string, int>();
-
+        // Bag and shelf are saved apart (SCRUM-750)
         if (Inventory1.Instance != null)
         {
             foreach (KeyValuePair<IngredientData, int> pair in Inventory1.Instance.GetAllCounts())
             {
-                if (pair.Key == null) continue;
-                AddTo(totals, Key(pair.Key), pair.Value);
+                if (pair.Key == null || pair.Value <= 0) continue;
+                data.ingredients.Add(new IngredientEntry { key = Key(pair.Key), amount = pair.Value });
             }
         }
 
-        foreach (KeyValuePair<string, int> pair in shelfCache)
-            AddTo(totals, pair.Key, pair.Value);
-
-        foreach (KeyValuePair<string, int> pair in totals)
+        if (allIngredients != null)
         {
-            if (pair.Value <= 0) continue;
-            data.ingredients.Add(new IngredientEntry { key = pair.Key, amount = pair.Value });
+            foreach (IngredientData ingredient in allIngredients)
+            {
+                if (ingredient == null) continue;
+                if (!IngredientShelf.TryTypeFromName(ingredient.ingredientName, out IngredientType type)) continue;
+
+                int onShelf = IngredientShelf.GetSavedAmount(type);
+                if (onShelf <= 0) continue;
+
+                data.shelfIngredients.Add(new IngredientEntry { key = Key(ingredient), amount = onShelf });
+            }
         }
+
+        data.startingGranted = StartingStateInitializer.WasGranted;
+        data.version = 2;
 
         File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
 
@@ -257,7 +262,9 @@ public class SaveSystem : MonoBehaviour
 
         if (DayNightClock.Instance != null)
             DayNightClock.Instance.SetDayNumber(data.dayNumber);
+        bool newFormat = data.version >= 2;
 
+        // Bag. In an old save this list is bag + shelf merged, so it all goes to the bag as before.
         if (Inventory1.Instance != null)
         {
             foreach (IngredientEntry entry in data.ingredients)
@@ -271,22 +278,31 @@ public class SaveSystem : MonoBehaviour
             }
         }
 
-        List<FoodType> savedFoods = new List<FoodType>();
-        foreach (string foodName in data.foods)
+        // Shelf (new saves only)
+        if (newFormat)
         {
-            if (Enum.TryParse(foodName, out FoodType savedFood))
-                savedFoods.Add(savedFood);
+            foreach (IngredientEntry entry in data.shelfIngredients)
+            {
+                IngredientData ingredient = FindIngredient(entry.key);
+
+                if (ingredient != null &&
+                    IngredientShelf.TryTypeFromName(ingredient.ingredientName, out IngredientType shelfType))
+                {
+                    IngredientShelf.RestoreSavedAmount(shelfType, entry.amount);
+                }
+            }
+
+            IngredientShelf shelfNow = FindFirstObjectByType<IngredientShelf>();
+            if (shelfNow != null) shelfNow.MarkVisitAlreadyDeposited();
         }
-        PlayerFoodInventory.RestoreCarried(savedFoods);
-        // The loaded save must not be replaced by the starting state at the first shelf visit
-        StartingStateInitializer.MarkInitialized();
+
+        // Old saves: the starter was always given. New saves remember whether it was.
+        if (!newFormat || data.startingGranted)
+            StartingStateInitializer.MarkInitialized();
 
         Debug.Log("SaveSystem: loaded. Coins " + data.coins + ", day " + data.dayNumber + ", level " + data.level);
     }
 
-    // ---------------- SHELF STOCK ----------------
-
-    // The shelf only exists in the Bakery, so remember its stock while we can see it
     private IEnumerator CacheShelfRoutine()
     {
         while (true)
@@ -313,7 +329,7 @@ public class SaveSystem : MonoBehaviour
         }
     }
 
-    // ---------------- HELPERS ----------------
+ 
 
     private static string Key(IngredientData ingredient)
     {
