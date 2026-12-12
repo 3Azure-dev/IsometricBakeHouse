@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
 using System.Collections;
+using UnityEngine.Rendering;
 
 public class LevelCompleteUI : MonoBehaviour
 {
@@ -10,6 +11,7 @@ public class LevelCompleteUI : MonoBehaviour
     [SerializeField] private TMP_Text ingredientsText;
     [SerializeField] private IngredientData flourIngredient;
     [SerializeField] private WandFire1 wand;
+    [SerializeField] private Volume blurVolume; // LevelCompleteBlur
 
     [Header("Hide while results are showing")]
     [SerializeField] private GameObject[] hideOnComplete; // HUD, IngredientCountsRow, MouldCooldownCanvas, WandCooldownCanvas, DunkAimCanvas, MouldZone_1 to 5
@@ -21,6 +23,7 @@ public class LevelCompleteUI : MonoBehaviour
     private void Start()
     {
         panel.SetActive(false);
+        if (blurVolume != null) blurVolume.weight = 0f;
     }
 
     public void ShowLevelComplete()
@@ -32,6 +35,7 @@ public class LevelCompleteUI : MonoBehaviour
             if (go != null) go.SetActive(false);
 
         panel.SetActive(true);
+        if (blurVolume != null) blurVolume.weight = 1f;
         LevelState.IsComplete = true;
 
         // Stop the wand aiming and firing.
@@ -99,5 +103,6 @@ public class LevelCompleteUI : MonoBehaviour
         Time.timeScale = 1f;
         LevelState.IsComplete = false;
         SceneManager.LoadScene("Bakery");
+        if (blurVolume != null) blurVolume.weight = 0f;
     }
 }
