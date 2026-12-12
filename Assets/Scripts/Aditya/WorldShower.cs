@@ -17,22 +17,44 @@ public class WorldShower : MonoBehaviour
     [SerializeField] private Vector2 fallSpeedRange = new Vector2(900f, 1500f);
     [SerializeField] private float maxSpin = 360f;
 
-    private static bool busy; // stops double clicks on any card
+    private static WorldShower activeShower;
+    private RectTransform[] drops;
 
     public void Go()
     {
-        if (busy || icons == null || icons.Length == 0 || area == null) return;
+        if (activeShower != null || icons == null || icons.Length == 0 || area == null)
+            return;
+
+        activeShower = this;
         StartCoroutine(Rain());
+    }
+
+    private void OnDisable()
+    {
+        if (activeShower != this)
+            return;
+
+        StopAllCoroutines();
+
+        if (drops != null)
+        {
+            foreach (RectTransform drop in drops)
+            {
+                if (drop != null)
+                    Destroy(drop.gameObject);
+            }
+        }
+
+        drops = null;
+        activeShower = null;
     }
 
     private IEnumerator Rain()
     {
-        busy = true;
-
         float w = area.rect.width;
         float h = area.rect.height;
 
-        RectTransform[] drops = new RectTransform[count];
+        drops = new RectTransform[count];
         float[] speeds = new float[count];
         float[] spins = new float[count];
 
@@ -70,8 +92,7 @@ public class WorldShower : MonoBehaviour
             }
             yield return null;
         }
-
-        busy = false;
+        
         SceneManager.LoadScene(sceneName);
     }
 }

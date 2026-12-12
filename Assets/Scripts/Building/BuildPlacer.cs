@@ -38,20 +38,31 @@ public class BuildPlacer : MonoBehaviour
 
     private void Update()
     {
+        var keyboard = Keyboard.current;
+
         if (!IsPlacing)
         {
-            if (Keyboard.current.bKey.wasPressedThisFrame) StartPlacingFirstOwned();
+            if (keyboard != null && keyboard.bKey.wasPressedThisFrame)
+                StartPlacingFirstOwned();
+
             return;
         }
 
-        MoveGhost();
+        var mouse = Mouse.current;
+        if (mouse == null || cam == null)
+        {
+            canPlace = false;
+            return;
+        }
 
-        if (Keyboard.current.rKey.wasPressedThisFrame)
+        if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
             ghost.transform.Rotate(0f, 90f, 0f);
 
-        if (Mouse.current.leftButton.wasPressedThisFrame && canPlace)
+        MoveGhost(mouse.position.ReadValue());
+
+        if (mouse.leftButton.wasPressedThisFrame && canPlace)
             Place();
-        else if (Mouse.current.rightButton.wasPressedThisFrame)
+        else if (mouse.rightButton.wasPressedThisFrame)
             Cancel();
     }
 
@@ -94,10 +105,16 @@ public class BuildPlacer : MonoBehaviour
         ghostRenderers = ghost.GetComponentsInChildren<Renderer>();
     }
 
-    private void MoveGhost()
+    private void MoveGhost(Vector2 cursorPosition)
     {
-        Ray ray = cam.ScreenPointToRay(Mouse.current.position.ReadValue());
-        if (!Physics.Raycast(ray, out RaycastHit hit, 200f, floorLayer)) return;
+        Ray ray = cam.ScreenPointToRay(cursorPosition);
+
+        if (!Physics.Raycast(ray, out RaycastHit hit, 200f, floorLayer))
+        {
+            canPlace = false;
+            SetGhostMaterial(ghostBlocked);
+            return;
+        }
 
         Vector3 p = hit.point;
         p.x = Mathf.Round(p.x / gridSize) * gridSize;
