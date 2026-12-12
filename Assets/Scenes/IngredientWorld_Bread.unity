@@ -13515,6 +13515,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.x
       value: -509
       objectReference: {fileID: 0}
+    - target: {fileID: 3834366022724203742, guid: 3af4c41b376953a4db269708347a0df0, type: 3}
+      propertyPath: m_SortingOrder
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3916971466179011178, guid: 3af4c41b376953a4db269708347a0df0, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0

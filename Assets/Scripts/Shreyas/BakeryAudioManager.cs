@@ -13,7 +13,7 @@ public class BakeryAudioManager : MonoBehaviour
     [Range(0f, 2f)][SerializeField] private float stoveLoopVolume = 0.5f;
     [Range(0f, 2f)][SerializeField] private float pizzaStoneLoopVolume = 0.5f;
 
-    private AudioSource stoveSource, pizzaStoneSource;
+    private AudioSource stoveSource, pizzaStoneSource, eatingSource;
 
     [Header("Main Audio Source (for one-shots)")]
     [SerializeField] private AudioSource audioSource;
@@ -89,6 +89,9 @@ public class BakeryAudioManager : MonoBehaviour
 
         stoveSource = CreateLoopSource();
         pizzaStoneSource = CreateLoopSource();
+
+        eatingSource = CreateLoopSource();
+        eatingSource.loop = false;   // one-shots, not a loop
     }
 
     private void OnDestroy()
@@ -159,7 +162,14 @@ public class BakeryAudioManager : MonoBehaviour
 
     public void PlayDishServed()
     {
-        PlaySound(dishServed, dishServedVolume);
+        if (dishServed == null)
+        {
+            Debug.LogWarning("BakeryAudioManager: dishServed clip is not assigned.", this);
+            return;
+        }
+
+        if (eatingSource != null)
+            eatingSource.PlayOneShot(dishServed, dishServedVolume);
     }
 
     public void PlayCoinsEarned()
@@ -268,6 +278,7 @@ public class BakeryAudioManager : MonoBehaviour
         if (stoveSource != null) stoveSource.Pause();
         if (pizzaStoneSource != null) pizzaStoneSource.Pause();
         if (cookingLoopSource != null) cookingLoopSource.Pause();
+        if (eatingSource != null) eatingSource.Pause();
     }
 
     private void ResumeLoops()
@@ -275,6 +286,7 @@ public class BakeryAudioManager : MonoBehaviour
         if (stoveSource != null) stoveSource.UnPause();
         if (pizzaStoneSource != null) pizzaStoneSource.UnPause();
         if (cookingLoopSource != null) cookingLoopSource.UnPause();
+        if (eatingSource != null) eatingSource.UnPause();
     }
 
     private void FadeLoop(AudioSource src, Transform emitter, float baseVolume)
