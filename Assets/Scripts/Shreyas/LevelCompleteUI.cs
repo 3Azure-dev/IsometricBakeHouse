@@ -11,6 +11,9 @@ public class LevelCompleteUI : MonoBehaviour
     [SerializeField] private IngredientData flourIngredient;
     [SerializeField] private WandFire1 wand;
 
+    [Header("Hide while results are showing")]
+    [SerializeField] private GameObject[] hideOnComplete; // HUD, IngredientCountsRow, MouldCooldownCanvas, WandCooldownCanvas, DunkAimCanvas, MouldZone_1 to 5
+
     [SerializeField] private float fadeDuration = 0.5f;
     [SerializeField] private float slowMoScale = 0.25f;
     [SerializeField] private float slowMoTime = 0.6f;
@@ -23,6 +26,10 @@ public class LevelCompleteUI : MonoBehaviour
     public void ShowLevelComplete()
     {
         Debug.Log("ShowLevelComplete called");
+
+        // Hide gameplay UI and world objects that would show through the panel.
+        foreach (GameObject go in hideOnComplete)
+            if (go != null) go.SetActive(false);
 
         panel.SetActive(true);
         LevelState.IsComplete = true;
