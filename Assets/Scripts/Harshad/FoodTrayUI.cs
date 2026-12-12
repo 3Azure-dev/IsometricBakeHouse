@@ -23,6 +23,7 @@ public class FoodTrayUI : MonoBehaviour
     private TMP_Text[] labels;   // dish name, only when there is no icon
     private TMP_Text[] counts;   // "x2", "x3" ... under the icon
     private PlayerFoodInventory subscribed;
+    private Canvas trayCanvas;
 
     // ---------- auto-create in the Bakery ----------
 
@@ -56,6 +57,7 @@ public class FoodTrayUI : MonoBehaviour
         canvasGO.transform.SetParent(transform, false);
 
         Canvas canvas = canvasGO.GetComponent<Canvas>();
+        trayCanvas = canvas;
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 5;
 
@@ -160,7 +162,9 @@ public class FoodTrayUI : MonoBehaviour
 
     private void Update()
     {
-        // The inventory may wake up after this UI, so keep trying until it exists
+        
+        if (trayCanvas != null)
+            trayCanvas.enabled = !BlocksPlayerWhileOpen.IsBlocked;
         if (subscribed == null && PlayerFoodInventory.Instance != null)
         {
             subscribed = PlayerFoodInventory.Instance;

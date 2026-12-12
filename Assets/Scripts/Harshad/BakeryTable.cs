@@ -16,6 +16,9 @@ public class BakeryTable : MonoBehaviour
 
     // plateOnSeat[i] is true while a dirty plate is showing at seat i
     private bool[] plateOnSeat;
+   
+    private int[] plateCoins;
+    private int[] plateDiamonds;
 
     public bool HasDirtyPlates
     {
@@ -47,6 +50,8 @@ public class BakeryTable : MonoBehaviour
     private void Awake()
     {
         plateOnSeat = new bool[seats != null ? seats.Length : 0];
+        plateCoins = new int[plateOnSeat.Length];
+        plateDiamonds = new int[plateOnSeat.Length];
 
         // Plates only appear after a customer leaves one
         if (dirtyPlates != null)
@@ -110,7 +115,7 @@ public class BakeryTable : MonoBehaviour
     // --------------------------------------------------
 
     // A customer finished eating at this seat: the plate stays on the table
-    public void LeaveDirtyPlate(Transform seat)
+    public void LeaveDirtyPlate(Transform seat, int coins = 0, int diamonds = 0)
     {
         if (seat == null)
         {
@@ -125,6 +130,8 @@ public class BakeryTable : MonoBehaviour
         }
 
         plateOnSeat[index] = true;
+        plateCoins[index] = coins;
+        plateDiamonds[index] = diamonds;
 
         if (dirtyPlates != null && index < dirtyPlates.Length && dirtyPlates[index] != null)
         {
@@ -147,6 +154,36 @@ public class BakeryTable : MonoBehaviour
     }
 
     [ContextMenu("Test: clear")]
+
+    // SCRUM-754: pay what this plate carries. Zeroed first, so it can never pay twice.
+    private void PayPlate(int index)
+    {
+        int coins = plateCoins[index];
+        int diamonds = plateDiamonds[index];
+
+        plateCoins[index] = 0;
+        plateDiamonds[index] = 0;
+
+        if (coins <= 0 && diamonds <= 0) return;
+
+        if (Wallet.Instance != null)
+        {
+            if (coins > 0) Wallet.Instance.AddCoins(coins);
+            if (diamonds > 0) Wallet.Instance.AddDiamonds(diamonds);
+        }
+
+        if (coins > 0 && BakeryFX.Instance != null)
+        {
+            Vector3 at = (dirtyPlates != null && index < dirtyPlates.Length && dirtyPlates[index] != null)
+                ? dirtyPlates[index].transform.position
+                : transform.position;
+
+            BakeryFX.Instance.CoinSparkle(at);
+        }
+
+        Debug.Log(name + ": plate " + (index + 1) + " collected. Paid " + coins + " coins" +
+                  (diamonds > 0 ? " and " + diamonds + " diamonds" : "") + ".");
+    }
     public void ClearPlates()
     {
         if (plateOnSeat == null)
@@ -161,6 +198,7 @@ public class BakeryTable : MonoBehaviour
             if (plateOnSeat[i])
             {
                 hadPlate = true;
+                PayPlate(i);
             }
 
             plateOnSeat[i] = false;
@@ -327,6 +365,7 @@ public class BakeryTable : MonoBehaviour
         }
 
         plateOnSeat[plateIndex] = false;
+        PayPlate(plateIndex);
 
         if (dirtyPlates != null && plateIndex < dirtyPlates.Length && dirtyPlates[plateIndex] != null)
         {

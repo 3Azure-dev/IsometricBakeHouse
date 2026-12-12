@@ -56,15 +56,16 @@ public class CustomerController : MonoBehaviour
     // My place in the door line (set by the CustomerManager).
     private Vector3 doorTarget;
 
-    // Picked randomly between thinkingTimeMin and thinkingTimeMax
-    // each time a customer sits down.
+  
     private float currentThinkingTime;
 
     // The ONE food this customer wants.
     private FoodType chosenFood;
+  
+    private int pendingCoins;
+    private int pendingDiamonds;
 
-    // Seconds left on MY order timer.
-    // It starts when the player accepts the order (SCRUM-295).
+   
     private float orderTimeLeft;
 
     // How my order ended: satisfied, disappointed, furious or walked out (SCRUM-274).
@@ -367,7 +368,9 @@ public class CustomerController : MonoBehaviour
         {
             // The plate stays.
             // The table is NOT clear until the player presses E.
-            CustomerManager.Instance.LeaveDirtyPlate(mySeat);
+            CustomerManager.Instance.LeaveDirtyPlate(mySeat, pendingCoins, pendingDiamonds);
+            pendingCoins = 0;
+            pendingDiamonds = 0;
 
             // The chair itself is free right away.
             CustomerManager.Instance.ReleaseSeat(mySeat);
@@ -835,8 +838,6 @@ public class CustomerController : MonoBehaviour
             BakeryAudioManager.Instance.PlayDishServed();
         }
 
-        // Coins come from the recipe asset.
-        // A VIP pays a multiple of the dish price.
         int coins = recipe.coinReward;
 
         if (IsVIP)
@@ -844,25 +845,18 @@ public class CustomerController : MonoBehaviour
             coins *= settings.vipCoinMultiplier;
         }
 
-        Wallet.Instance.AddCoins(coins);
-
         // SCRUM-382: a satisfied customer may leave a tip (20% of the dish price, not the VIP price)
         int tip = BakeryAppeal.RollTip(settings, recipe.coinReward);
 
-        if (tip > 0)
-        {
-            Wallet.Instance.AddCoins(tip);
-        }
-
-        // Only a VIP gives diamonds, and only when served correctly.
-        if (IsVIP)
-        {
-            Wallet.Instance.AddDiamonds(settings.vipDiamondReward);
-        }
+        // SCRUM-754: nothing is paid now. The payout waits for the dirty plate.
+        pendingCoins = coins + tip;
+        pendingDiamonds = IsVIP ? settings.vipDiamondReward : 0;
 
         Debug.Log(
             name + " (" + customerType + ") received " +
-            chosenFood + " and paid " + coins + " coins."
+            chosenFood + ". " + pendingCoins + " coins" +
+            (pendingDiamonds > 0 ? " and " + pendingDiamonds + " diamonds" : "") +
+            " will be paid when the plate is collected."
         );
 
         // The order is finished, so stop tracking it.
@@ -874,8 +868,7 @@ public class CustomerController : MonoBehaviour
         myOrder = null;
 
         ShowReaction(CustomerReaction.Satisfied);
-        if (BakeryFX.Instance != null)
-            BakeryFX.Instance.CoinSparkle(mySeat != null ? mySeat.position : transform.position);
+        
 
         state = CustomerState.Eating;
 

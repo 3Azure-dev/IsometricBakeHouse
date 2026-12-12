@@ -201,7 +201,9 @@ public class CustomerManager : MonoBehaviour
     }
 
     // A customer finished eating and left: the plate stays on the table
-    public void LeaveDirtyPlate(Transform seat)
+    // A customer finished eating and left: the plate stays on the table
+    // and carries the payout until the player picks it up (SCRUM-754)
+    public void LeaveDirtyPlate(Transform seat, int coins = 0, int diamonds = 0)
     {
         if (seat == null)
         {
@@ -212,7 +214,7 @@ public class CustomerManager : MonoBehaviour
         {
             if (table != null && table.OwnsSeat(seat))
             {
-                table.LeaveDirtyPlate(seat);
+                table.LeaveDirtyPlate(seat, coins, diamonds);
                 return;
             }
         }

@@ -1,10 +1,12 @@
-﻿using System;
+﻿using System.Linq;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+
 
 public class ShopScreenUI : MonoBehaviour
 {
@@ -41,6 +43,7 @@ public class ShopScreenUI : MonoBehaviour
     {
         public ShopItemRow row;
         public Func<ItemState> state;
+        public int price;
     }
 
     [Header("Data (drag the assets in)")]
@@ -335,7 +338,24 @@ public class ShopScreenUI : MonoBehaviour
                 break;
         }
 
+        SortRowsByPrice();
         Refresh();
+    }
+
+   
+    private void SortRowsByPrice()
+    {
+        // Levels and Plots keep their natural order (Level 2, 3, 4 / Plot 1, 2, 3)
+        if (currentSection == Section.LevelUpgrade) return;
+
+        // OrderBy is stable: items with the same price keep their old order
+        List<Entry> sorted = entries.OrderBy(e => e.price).ToList();
+
+        foreach (Entry entry in sorted)
+        {
+            if (entry.row != null)
+                entry.row.transform.SetAsLastSibling();
+        }
     }
 
     private void Add(string title, Sprite icon, int price, bool diamonds,
@@ -345,7 +365,7 @@ public class ShopScreenUI : MonoBehaviour
         row.gameObject.SetActive(true);
         row.Setup(title, icon, price, diamonds ? diamondIcon : coinIcon, onBuy);
 
-        entries.Add(new Entry { row = row, state = state });
+        entries.Add(new Entry { row = row, state = state, price = price });
     }
 
     private void Refresh()
