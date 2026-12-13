@@ -8,6 +8,8 @@ public class IngredientCreature1 : MonoBehaviour
 {
     public enum State { Idle, Fleeing, Stunned, Caught }
 
+    private const float PlatformPushRecoveryTime = 0.5f;
+
     // the level tracker listens to these
     public static event Action<IngredientCreature1> CreatureCaught;
     public static event Action<IngredientCreature1> CreatureEscaped;
@@ -30,6 +32,7 @@ public class IngredientCreature1 : MonoBehaviour
     protected Collider2D _col;
     protected Transform _player;
     protected float _stunTimer;
+    private float _platformPushRecovery;
     CreatureAnimationDriver _anim;
    
     public State CurrentState => _state;
@@ -62,10 +65,16 @@ public class IngredientCreature1 : MonoBehaviour
 
     private void FixedUpdate()
     {
+        _platformPushRecovery = Mathf.Max(0f, _platformPushRecovery - Time.fixedDeltaTime);
         switch (_state)
         {
             case State.Idle:    UpdateIdle();    break;
-            case State.Fleeing: UpdateFleeing(); break;
+            case State.Fleeing:
+                if (_platformPushRecovery > 0f)
+                    StopMovingSideways();
+                else
+                    UpdateFleeing();
+                break;
             case State.Stunned: UpdateStunned(); break;
             case State.Caught:  break;
         }
@@ -163,7 +172,15 @@ public class IngredientCreature1 : MonoBehaviour
     public void ReturnToSpawn()
     {
         _rb.linearVelocity = Vector2.zero;
+        _platformPushRecovery = 0f;
         transform.position = _spawnPoint;
+    }
+
+    public void ApplyPlatformPush(float speed)
+    {
+        _rb.linearVelocity = new Vector2(speed, Mathf.Min(0f, _rb.linearVelocity.y));
+        // Give the platform time to descend before fleeing back into its path.
+        _platformPushRecovery = PlatformPushRecoveryTime;
     }
 
     [ContextMenu("Test: Escape")]
