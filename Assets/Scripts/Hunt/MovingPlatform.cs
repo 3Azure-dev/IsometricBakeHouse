@@ -94,37 +94,46 @@ public class MovingPlatform : MonoBehaviour
                 continue;
 
             ContactFilter2D characterFilter = SolidContacts(character.gameObject.layer);
-            if (!HasSupport(character, characterFilter, -step.y + Clearance))
+            if (!TryGetSupportDistance(character, characterFilter, -step.y + Clearance, out float supportDistance))
                 continue;
 
             holdPlatform = true;
-            // If the platform is already jammed at shoulder height, lift it before
-            // pushing. Holding it there would leave the far side physically blocked.
             float headroomNeeded = safeBottom - platform.min.y;
-            if (headroomNeeded > Clearance * 0.25f)
+            bool needsLift = headroomNeeded > Clearance * 0.25f;
+            if (needsLift)
                 lift = Mathf.Max(lift, headroomNeeded);
-            else
-                PushSideways(character, body, characterFilter, platform, step.x);
+
+            // A creature can keep hopping into the platform while it lifts. Check the
+            // exit at floor height and keep the creature grounded during the push.
+            body.TryGetComponent(out IngredientCreature1 creature);
+            if (!needsLift || creature != null)
+                PushSideways(character, body, characterFilter, platform, step.x, creature, supportDistance);
         }
         return holdPlatform;
     }
 
-    private bool HasSupport(Collider2D character, ContactFilter2D filter, float distance)
+    private bool TryGetSupportDistance(Collider2D character, ContactFilter2D filter, float distance, out float supportDistance)
     {
         character.Cast(Vector2.down, filter, _characterHits, distance);
         foreach (RaycastHit2D hit in _characterHits)
         {
             if (hit.normal.y >= 0.5f && hit.rigidbody != _rb
                 && !Physics2D.GetIgnoreCollision(character, hit.collider))
+            {
+                supportDistance = hit.distance;
                 return true;
+            }
         }
+        supportDistance = 0f;
         return false;
     }
 
     private void PushSideways(Collider2D character, Rigidbody2D body, ContactFilter2D filter,
-        Bounds platform, float platformStepX)
+        Bounds platform, float platformStepX, IngredientCreature1 creature, float supportDistance)
     {
         Bounds bounds = character.bounds;
+        if (creature != null)
+            bounds.center += Vector3.down * supportDistance;
         float left = bounds.max.x - (platform.min.x + Mathf.Min(platformStepX, 0f)) + Clearance;
         float right = platform.max.x + Mathf.Max(platformStepX, 0f) - bounds.min.x + Clearance;
         float nearer = left <= right ? -left : right;
@@ -137,7 +146,10 @@ public class MovingPlatform : MonoBehaviour
             return;
 
         float speed = Mathf.Clamp(displacement / Time.fixedDeltaTime, -PushSpeed, PushSpeed);
-        body.linearVelocity = new Vector2(speed, body.linearVelocity.y);
+        if (creature != null)
+            creature.ApplyPlatformPush(speed);
+        else
+            body.linearVelocity = new Vector2(speed, body.linearVelocity.y);
     }
 
     private bool TryFindExit(Collider2D character, Bounds bounds, ContactFilter2D filter,
