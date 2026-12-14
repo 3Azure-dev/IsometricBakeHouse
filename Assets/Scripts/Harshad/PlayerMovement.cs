@@ -27,7 +27,15 @@ public class PlayerMovement : MonoBehaviour
         float horizontal = Input.GetAxisRaw("Horizontal");
         float vertical = Input.GetAxisRaw("Vertical");
 
-        movement = new Vector3(horizontal, 0f, vertical).normalized;
+            Camera activeCamera = Camera.main;
+            Vector3 cameraForward = activeCamera != null
+                ? Vector3.ProjectOnPlane(activeCamera.transform.forward, Vector3.up).normalized
+                : Vector3.forward;
+            Vector3 cameraRight = activeCamera != null
+                ? Vector3.ProjectOnPlane(activeCamera.transform.right, Vector3.up).normalized
+                : Vector3.right;
+
+            movement = (cameraRight * horizontal + cameraForward * vertical).normalized;
     }
 
     private void FixedUpdate()
