@@ -15024,6 +15024,10 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: BackToBakery
       objectReference: {fileID: 0}
+    - target: {fileID: 5812446677089322572, guid: 80c1ed4a163931845b6669f71c5c2364, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6517191769589077406, guid: 80c1ed4a163931845b6669f71c5c2364, type: 3}
       propertyPath: m_Pivot.x
       value: 0
