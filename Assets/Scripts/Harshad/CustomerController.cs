@@ -391,6 +391,17 @@ public class CustomerController : MonoBehaviour
 
     private void Update()
     {
+        // SCRUM-804: solid while sitting (player can't walk through), trigger while walking (can't drag the player)
+        if (bodyCollider != null)
+        {
+            bool seated = state == CustomerState.Thinking
+                       || state == CustomerState.WaitingForPlayer
+                       || state == CustomerState.Ordering
+                       || state == CustomerState.WaitingForFood
+                       || state == CustomerState.Eating;
+
+            bodyCollider.isTrigger = !seated;
+        }
         // No settings = setup mistake.
         if (settings == null)
         {
