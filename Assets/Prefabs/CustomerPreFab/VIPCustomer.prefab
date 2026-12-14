@@ -379,6 +379,7 @@ GameObject:
   - component: {fileID: 8495677689087009053}
   - component: {fileID: 688105558435311707}
   - component: {fileID: 4207966272746511413}
+  - component: {fileID: 1445812171252503416}
   m_Layer: 0
   m_Name: VIPCustomer
   m_TagString: Interactable
@@ -541,6 +542,25 @@ MonoBehaviour:
   happySprite: {fileID: 21300000, guid: 2c7061c5f7b6865448b7c8f13f9cc740, type: 3}
   sadSprite: {fileID: 21300000, guid: f7904c78421a72e469c23d2d3f2cfee7, type: 3}
   angrySprite: {fileID: 21300000, guid: a1ae33a34faef4b43a2d27df35e7e571, type: 3}
+--- !u!114 &1445812171252503416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4819274423209534283}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67d17f41a380a044fac0c6b58e3480e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerVisualPicker
+  placeholder: {fileID: 14820502852669723}
+  models:
+  - {fileID: 2369306638235253156, guid: 7102281991bfefb4b9395ea04f200d63, type: 3}
+  - {fileID: 7457019134113609628, guid: c30044a868fa3bd4183151e292dd60a5, type: 3}
+  - {fileID: 8981367688189533208, guid: 9720ff3aded46c441a6703564420118f, type: 3}
+  visualOffset: {x: 0, y: 0, z: 0}
+  yaw: 0
 --- !u!1 &5490542298366501167
 GameObject:
   m_ObjectHideFlags: 0
