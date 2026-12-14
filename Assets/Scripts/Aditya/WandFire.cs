@@ -5,15 +5,15 @@ using System;
 
 [RequireComponent(typeof(WandAim))]
 public class WandFire1 : MonoBehaviour
-
 {
-    // Automatically calculates how much time is left based on your _nextFireTime
+    // Automatically calculates how much time is left based on _nextFireTime
     public float CooldownRemaining => Mathf.Max(0f, _nextFireTime - Time.time);
 
     // Tracks the maximum duration for the UI bar's "100%" mark
     public float CooldownMax { get; private set; }
 
     public static event Action<float> WandFired;
+
     [SerializeField] private WandData _data;   // SO_Wand goes here
     [SerializeField] private Bolt1 _boltPrefab;
     [SerializeField] private Transform _firePoint;
@@ -62,7 +62,8 @@ public class WandFire1 : MonoBehaviour
     {
         if (LevelState.IsComplete || Time.timeScale == 0f) return;
 
-        if (_wandSprite != null) _wandSprite.color = IsSticky ? _sauceColor : _normalColor;
+        if (_wandSprite != null)
+            _wandSprite.color = IsSticky ? _sauceColor : _normalColor;
 
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             TryFire();
@@ -82,7 +83,7 @@ public class WandFire1 : MonoBehaviour
 
         _nextFireTime = Time.time + cooldown;
 
-        // ADD THIS LINE to tell the UI how big the bar should be:
+        // Tell the cooldown UI how big the bar should be.
         CooldownMax = cooldown;
 
         // Notify the cooldown UI using the final cooldown duration.
@@ -93,13 +94,20 @@ public class WandFire1 : MonoBehaviour
     {
         Bolt1 bolt = _pool.Get();
         float range = _data != null ? _data.range : Mathf.Infinity;
-        bolt.Launch(_firePoint.position, _aim.AimDirection, range);
-       
+        Vector2 dir = _aim.AimDirection;
+
+        if (_aim.BoltFollowsFacing)
+        {
+            // Keep the mouse's up/down angle, but force the bolt to the chef's facing side.
+            dir.x = Mathf.Abs(dir.x) * (_aim.FacingRight ? 1f : -1f);
+            if (dir.sqrMagnitude < 0.0001f) dir = _aim.FacingRight ? Vector2.right : Vector2.left;
+            dir.Normalize();
+        }
+
+        bolt.Launch(_firePoint.position, dir, range);
 
         if (BreadSFX.Instance != null)
             BreadSFX.Instance.PlayWandZap();
-        // ADD THESE TWO LINES:
-      
     }
 
     public void AddStickySauce(float extraCooldown, float duration)

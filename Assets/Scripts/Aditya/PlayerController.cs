@@ -16,6 +16,14 @@ public class PlayerController : MonoBehaviour
     [Header("Stun Visual")]
     [SerializeField] private GameObject _stunIndicator;
 
+    [Header("Facing")]
+    [SerializeField] private SpriteRenderer _visual;   // drag Visual here
+    [SerializeField] private Transform _wandPivot;     // drag WandPivot here
+    [SerializeField] private float _handOffsetX = 0.2f;
+    [SerializeField] private float _handOffsetY = -0.25f;
+
+    private bool _facingRight = true;
+
     [SerializeField] private float _stopDecel = 40f; // higher = quicker stop
     public PlayerState CurrentState { get; private set; }
     public bool IsGrounded => _isGrounded;
@@ -46,6 +54,7 @@ public class PlayerController : MonoBehaviour
         _col = GetComponent<CapsuleCollider2D>();
 
         // Hide the stun icon when the level starts.
+        SetFacing(true);
         UpdateStunIndicator();
     }
 
@@ -58,15 +67,16 @@ public class PlayerController : MonoBehaviour
         }
 
         _moveInput = 0f;
-        // ...rest of your existing Update code unchanged
-
-        _moveInput = 0f;
 
         if (Keyboard.current == null)
             return;
 
         if (Keyboard.current.aKey.isPressed) _moveInput -= 1f;
         if (Keyboard.current.dKey.isPressed) _moveInput += 1f;
+
+        // Turn only while A or D is held, so the last facing is kept when idle.
+        if (_moveInput > 0.01f) SetFacing(true);
+        else if (_moveInput < -0.01f) SetFacing(false);
 
         if (Keyboard.current.spaceKey.wasPressedThisFrame ||
             Keyboard.current.wKey.wasPressedThisFrame)
@@ -265,6 +275,33 @@ public class PlayerController : MonoBehaviour
         {
             _moveInput = 0f;
             _jumpPressed = false;
+        }
+    }
+
+    private void SetFacing(bool right)
+    {
+        _facingRight = right;
+
+        // Flip only the sprite. The root and WandPivot keep positive scale,
+        // so the collider, physics and wand aim are not mirrored.
+        if (_visual != null)
+            _visual.flipX = !right;
+
+        // Move the held wand to the hand on the side the chef faces.
+        if (_wandPivot != null)
+        {
+            float x = right ? _handOffsetX : -_handOffsetX;
+            _wandPivot.localPosition = new Vector3(x, _handOffsetY, 0f);
+        }
+
+        if (_wandPivot != null)
+        {
+            var aim = _wandPivot.GetComponent<WandAim>();
+            if (aim != null)
+            {
+                aim.FacingRight = right;
+                aim.BoltFollowsFacing = true;
+            }
         }
     }
 

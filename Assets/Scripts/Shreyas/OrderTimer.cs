@@ -35,6 +35,12 @@ public class OrderTimer : MonoBehaviour
     [Tooltip("Optional: the canvas to turn towards the camera (e.g. OrderBubbwidget). Leave empty if something else already does it. Never put the customer itself here.")]
     [SerializeField] private Transform faceCameraTarget;
 
+    [Header("Head height")]
+    [Tooltip("Place the bubble above the active model's top. Turn off to use the Y in the prefab.")]
+    [SerializeField] private bool followHeadHeight = true;
+    [Tooltip("Gap in metres between the top of the head and the bubble.")]
+    [SerializeField] private float headClearance = 0.25f;
+
     [Header("Ring colours")]
     [SerializeField] private Color ringColor = new Color(0.96f, 0.90f, 0.77f);      // cream
     [SerializeField] private Color vipRingColor = new Color(1f, 0.82f, 0.25f);      // gold, always for VIPs
@@ -93,7 +99,8 @@ public class OrderTimer : MonoBehaviour
 
     private Sprite defaultIconSprite;
     private int shownKey = -1;
-    private Camera cam;
+    private Camera activeCam;
+
 
     // --------------------------------------------------
     // SETUP
@@ -270,11 +277,74 @@ public class OrderTimer : MonoBehaviour
         if (faceCameraTarget == null)
             return;
 
-        if (cam == null)
-            cam = Camera.main;
+        Camera view = GetActiveViewCamera();
 
-        if (cam != null)
-            faceCameraTarget.rotation = cam.transform.rotation;
+        if (view != null)
+            faceCameraTarget.rotation = view.transform.rotation;
+
+        if (followHeadHeight && customer != null)
+            PlaceAboveHead();
+    }
+
+    // Finds the top of the visible customer model and lifts the bubble to just above it.
+    private void PlaceAboveHead()
+    {
+        Renderer[] renderers = customer.GetComponentsInChildren<Renderer>(false);
+
+        bool found = false;
+        Bounds bounds = new Bounds();
+
+        foreach (Renderer r in renderers)
+        {
+            // Skip the hidden white box, and anything that belongs to the bubble itself
+            if (!r.enabled || !r.gameObject.activeInHierarchy)
+                continue;
+            if (r.transform.IsChildOf(faceCameraTarget))
+                continue;
+
+            if (!found)
+            {
+                bounds = r.bounds;
+                found = true;
+            }
+            else
+            {
+                bounds.Encapsulate(r.bounds);
+            }
+        }
+
+        if (!found)
+            return;
+
+        Vector3 pos = faceCameraTarget.position;
+        pos.y = bounds.max.y + headClearance;
+        faceCameraTarget.position = pos;
+    }
+
+    // The camera that is drawing the screen right now.
+    // Re-checked every frame, so switching views (C or 1/2/3) updates bubbles already on screen.
+    private Camera GetActiveViewCamera()
+    {
+        if (activeCam != null && activeCam.isActiveAndEnabled && activeCam.targetTexture == null)
+            return activeCam;
+
+        activeCam = null;
+        float best = float.MinValue;
+
+        foreach (Camera c in Camera.allCameras)
+        {
+            // Skip render-texture cameras (minimaps, previews); keep the highest-depth screen camera
+            if (!c.isActiveAndEnabled || c.targetTexture != null)
+                continue;
+
+            if (c.depth > best)
+            {
+                best = c.depth;
+                activeCam = c;
+            }
+        }
+
+        return activeCam;
     }
 
     // --------------------------------------------------

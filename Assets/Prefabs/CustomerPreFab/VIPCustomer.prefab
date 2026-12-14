@@ -515,7 +515,9 @@ MonoBehaviour:
   settings: {fileID: 0}
   startAutomatically: 0
   customer: {fileID: 5065963320349044918}
-  faceCameraTarget: {fileID: 0}
+  faceCameraTarget: {fileID: 261210551306534470}
+  followHeadHeight: 1
+  headClearance: 0.6
   ringColor: {r: 0.96, g: 0.9, b: 0.77, a: 1}
   vipRingColor: {r: 1, g: 0.82, b: 0.25, a: 1}
   useWarningColours: 0

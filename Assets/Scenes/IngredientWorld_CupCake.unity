@@ -15668,6 +15668,14 @@ PrefabInstance:
       value: Player
       objectReference: {fileID: 0}
     - target: {fileID: 7646203976233449665, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
+      propertyPath: _visual
+      value: 
+      objectReference: {fileID: 7636890777690186298}
+    - target: {fileID: 7646203976233449665, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
+      propertyPath: _wandPivot
+      value: 
+      objectReference: {fileID: 7636890777690186297}
+    - target: {fileID: 7646203976233449665, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
       propertyPath: _stunIndicator
       value: 
       objectReference: {fileID: 132681174}
@@ -15719,6 +15727,16 @@ PrefabInstance:
       addedObject: {fileID: 132681176}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
+--- !u!4 &7636890777690186297 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8983811034477060249, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
+  m_PrefabInstance: {fileID: 7636890777690186296}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &7636890777690186298 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 1289368883346022550, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
+  m_PrefabInstance: {fileID: 7636890777690186296}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8766128929743624020
 PrefabInstance:
   m_ObjectHideFlags: 0

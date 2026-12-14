@@ -6872,6 +6872,11 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!212 &993064874 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 1289368883346022550, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
+  m_PrefabInstance: {fileID: 7636890777690186296}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1071211299
 GameObject:
   m_ObjectHideFlags: 0
@@ -15191,9 +15196,17 @@ PrefabInstance:
       value: Player
       objectReference: {fileID: 0}
     - target: {fileID: 7646203976233449665, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
+      propertyPath: _visual
+      value: 
+      objectReference: {fileID: 993064874}
+    - target: {fileID: 7646203976233449665, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
       propertyPath: _moveSpeed
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: 7646203976233449665, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
+      propertyPath: _wandPivot
+      value: 
+      objectReference: {fileID: 7636890777690186298}
     - target: {fileID: 7979779077546155719, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
       propertyPath: m_LocalPosition.x
       value: -60.3
@@ -15250,6 +15263,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7067ed764a81f34b8f8b9fc8c25045d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+--- !u!4 &7636890777690186298 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8983811034477060249, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
+  m_PrefabInstance: {fileID: 7636890777690186296}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
