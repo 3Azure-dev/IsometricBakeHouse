@@ -139578,7 +139578,7 @@ MonoBehaviour:
   cookingLoopSource: {fileID: 0}
   cookingStart: {fileID: 8300000, guid: 8c93dfa2757d09e4dbe09b1d01a17552, type: 3}
   cookingDone: {fileID: 8300000, guid: 2956e5388e466f645a30446cedff0e5f, type: 3}
-  dishServed: {fileID: 8300000, guid: 52a9d593eba95f946854dae313f3230f, type: 3}
+  dishServed: {fileID: 8300000, guid: e487207e891d18a41a57247cbd976e4b, type: 3}
   coinsEarned: {fileID: 8300000, guid: 81c58e93bd67bb943a5fa3e16f467f65, type: 3}
   customerArrives: {fileID: 8300000, guid: 0faa60cb01fb40143bd0fe758e503b37, type: 3}
   dirtyPlatePickup: {fileID: 8300000, guid: 295e6fe03f45bd0489f56a382e8e279b, type: 3}
