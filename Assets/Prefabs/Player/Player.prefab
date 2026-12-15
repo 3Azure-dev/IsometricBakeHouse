@@ -219,7 +219,7 @@ MonoBehaviour:
   _visual: {fileID: 0}
   _wandPivot: {fileID: 0}
   _handOffsetX: 0.2
-  _handOffsetY: -0.25
+  _handOffsetY: -0.9
   _stopDecel: 40
 --- !u!50 &5530345717626241415
 Rigidbody2D:

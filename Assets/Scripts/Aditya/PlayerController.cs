@@ -294,15 +294,8 @@ public class PlayerController : MonoBehaviour
             _wandPivot.localPosition = new Vector3(x, _handOffsetY, 0f);
         }
 
-        if (_wandPivot != null)
-        {
-            var aim = _wandPivot.GetComponent<WandAim>();
-            if (aim != null)
-            {
-                aim.FacingRight = right;
-                aim.BoltFollowsFacing = true;
-            }
-        }
+        
+        
     }
 
 }

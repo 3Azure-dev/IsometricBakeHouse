@@ -96,13 +96,7 @@ public class WandFire1 : MonoBehaviour
         float range = _data != null ? _data.range : Mathf.Infinity;
         Vector2 dir = _aim.AimDirection;
 
-        if (_aim.BoltFollowsFacing)
-        {
-            // Keep the mouse's up/down angle, but force the bolt to the chef's facing side.
-            dir.x = Mathf.Abs(dir.x) * (_aim.FacingRight ? 1f : -1f);
-            if (dir.sqrMagnitude < 0.0001f) dir = _aim.FacingRight ? Vector2.right : Vector2.left;
-            dir.Normalize();
-        }
+        
 
         bolt.Launch(_firePoint.position, dir, range);
 
