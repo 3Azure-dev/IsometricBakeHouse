@@ -15676,6 +15676,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 7636890777690186297}
     - target: {fileID: 7646203976233449665, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
+      propertyPath: _handOffsetY
+      value: -0.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 7646203976233449665, guid: d2b5c2061daad2f4f82faa28f3e14250, type: 3}
       propertyPath: _stunIndicator
       value: 
       objectReference: {fileID: 132681174}
