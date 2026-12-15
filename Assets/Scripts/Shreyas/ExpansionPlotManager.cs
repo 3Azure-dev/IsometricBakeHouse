@@ -81,46 +81,37 @@ public class ExpansionPlotManager : MonoBehaviour
 
     private IEnumerator AnimateExpansion(PlotSceneData plot)
     {
-        if (plot.expansionFloor == null || plot.blocker == null) yield break;
+        if (plot.expansionFloor == null) yield break;
 
         Transform floorT = plot.expansionFloor.transform;
-        Transform blockerT = plot.blocker.transform;
+        Transform blockerT = plot.blocker != null ? plot.blocker.transform : null;
 
-        // 1. ENABLE the floor and the new walls group
         plot.expansionFloor.SetActive(true);
-       
 
         Vector3 targetFloorScale = floorT.localScale;
-        Vector3 targetBlockerScale = blockerT.localScale;
+        Vector3 targetBlockerScale = blockerT != null ? blockerT.localScale : Vector3.zero;
 
-        // 2. Start floor at ZERO size
         floorT.localScale = Vector3.zero;
 
         float duration = 0.6f;
         float elapsed = 0f;
 
-        // 3. LERP ANIMATION
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
             float t = elapsed / duration;
 
-            // Floor smoothly grows
             floorT.localScale = Vector3.Lerp(Vector3.zero, targetFloorScale, t);
-            // Old wall smoothly shrinks
-            blockerT.localScale = Vector3.Lerp(targetBlockerScale, Vector3.zero, t);
+            if (blockerT != null)
+                blockerT.localScale = Vector3.Lerp(targetBlockerScale, Vector3.zero, t);
 
             yield return null;
         }
 
-        // ... existing code ...
-
-        // 4. Clean up
         floorT.localScale = targetFloorScale;
         if (plot.newWalls != null) plot.newWalls.SetActive(true);
-        plot.blocker.SetActive(false);
+        if (plot.blocker != null) plot.blocker.SetActive(false);
 
-        // --- ADD THIS: Rebuild NavMesh so customers can walk into the new area ---
         NavMeshSurface surface = FindAnyObjectByType<NavMeshSurface>();
         if (surface != null)
         {
