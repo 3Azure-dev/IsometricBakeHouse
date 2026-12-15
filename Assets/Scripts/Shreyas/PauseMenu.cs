@@ -61,6 +61,7 @@ public class PauseMenu : MonoBehaviour
             SaveSystem.Instance.Save();
 
         Time.timeScale = 1f;
+        ContinueTarget.LastScene = SceneManager.GetActiveScene().name;
         SceneManager.LoadScene("MainMenu");
     }
 
