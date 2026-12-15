@@ -12,8 +12,11 @@ public class WandAim : MonoBehaviour
     public bool FacingRight { get; set; } = true;
     public bool BoltFollowsFacing { get; set; } = false;
 
-    public float MinAimAngle { get; set; } = -30f;  // lowest the gem can point
-    public float MaxAimAngle { get; set; } = 80f;   // highest the gem can point
+    [SerializeField] private float _minAimAngle = -30f;  // lowest the gem can point
+    [SerializeField] private float _maxAimAngle = 80f;   // highest the gem can point
+
+    public float MinAimAngle => _minAimAngle;
+    public float MaxAimAngle => _maxAimAngle;
 
     private void Awake()
     {
