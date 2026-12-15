@@ -14966,6 +14966,10 @@ PrefabInstance:
       propertyPath: m_SortingOrder
       value: 10
       objectReference: {fileID: 0}
+    - target: {fileID: 1376867304618216091, guid: 80c1ed4a163931845b6669f71c5c2364, type: 3}
+      propertyPath: m_Alpha
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1646167328873963190, guid: 80c1ed4a163931845b6669f71c5c2364, type: 3}
       propertyPath: m_fontSize
       value: 56

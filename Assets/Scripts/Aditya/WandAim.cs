@@ -12,6 +12,9 @@ public class WandAim : MonoBehaviour
     public bool FacingRight { get; set; } = true;
     public bool BoltFollowsFacing { get; set; } = false;
 
+    public float MinAimAngle { get; set; } = -30f;  // lowest the gem can point
+    public float MaxAimAngle { get; set; } = 80f;   // highest the gem can point
+
     private void Awake()
     {
         if (_camera == null) _camera = Camera.main;
@@ -24,26 +27,26 @@ public class WandAim : MonoBehaviour
 
         Vector2 mouseScreen = Mouse.current.position.ReadValue();
 
-        // Cast a ray from the camera through the cursor, and find where it hits the player's plane.
         Ray ray = _camera.ScreenPointToRay(mouseScreen);
         Plane plane = new Plane(Vector3.forward, transform.position);
         if (!plane.Raycast(ray, out float enter)) return;
 
         Vector2 mouseWorld = ray.GetPoint(enter);
-
         Vector2 direction = mouseWorld - (Vector2)transform.position;
         if (direction.sqrMagnitude < 0.0001f) return;
 
         if (LockToFacing)
         {
             float side = FacingRight ? 1f : -1f;
-            direction.x = Mathf.Abs(direction.x) * side;
-            if (direction.sqrMagnitude < 0.0001f) return;
+            float angle = Mathf.Atan2(direction.y, Mathf.Abs(direction.x)) * Mathf.Rad2Deg;
+            angle = Mathf.Clamp(angle, MinAimAngle, MaxAimAngle);
+            float rad = angle * Mathf.Deg2Rad;
+            direction = new Vector2(side * Mathf.Cos(rad), Mathf.Sin(rad));
         }
 
         AimDirection = direction.normalized;
 
-        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        float aimAngle = Mathf.Atan2(AimDirection.y, AimDirection.x) * Mathf.Rad2Deg;
+        transform.rotation = Quaternion.Euler(0f, 0f, aimAngle);
     }
 }
