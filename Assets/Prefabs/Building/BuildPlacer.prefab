@@ -46,6 +46,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildPlacer
   catalogue:
   - {fileID: 11400000, guid: ac70ec757d4262847b31caf29aecfa9a, type: 2}
+  - {fileID: 11400000, guid: a8056b5e4c75a54479f502dd228da7f4, type: 2}
+  - {fileID: 11400000, guid: 871636c126d59504a8ae7634bfc7549a, type: 2}
+  - {fileID: 11400000, guid: 8d8ff45e9d416d046b3679adbce87335, type: 2}
   floorLayer:
     serializedVersion: 2
     m_Bits: 128
@@ -53,5 +56,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 257
   gridSize: 1
+  wallInset: 1
   ghostOk: {fileID: 2100000, guid: 5a90691de736f964da9686a16851eb42, type: 2}
   ghostBlocked: {fileID: 2100000, guid: cc18e429609ea80478d9638746e2af39, type: 2}
+  ghostPlaced: {fileID: 2100000, guid: 69fe963288c516a42a424da59644423c, type: 2}
+  hintLabel: {fileID: 0}

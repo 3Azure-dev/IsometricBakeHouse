@@ -18,7 +18,7 @@ MonoBehaviour:
   appeal: 2
   seats: 2
   blueprintDiamonds: 30
-  prefab: {fileID: 0}
+  prefab: {fileID: 778395679965470573, guid: d45eec980b406754db7a1d7e3181c638, type: 3}
   materialBoxes: 1
   itemId: Table_Nice
   materialId: Wood

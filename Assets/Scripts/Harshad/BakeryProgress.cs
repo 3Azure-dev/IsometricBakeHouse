@@ -14,6 +14,7 @@ public struct BuiltItem
     public string itemId;
     public Vector3 position;
     public Vector3 eulerAngles;
+    public int variant;   // SCRUM-818: which look a decoration has (painting, plant, bookshelf...)
 }
 
 // Keeps the bakery's progress across scene changes.
@@ -119,13 +120,14 @@ public class BakeryProgress : MonoBehaviour
     }
     // ---------------- BUILT FURNITURE ----------------
 
-    public void AddBuiltItem(string itemId, Vector3 position, Quaternion rotation)
+    public void AddBuiltItem(string itemId, Vector3 position, Quaternion rotation, int variant = 0)
     {
         builtItems.Add(new BuiltItem
         {
             itemId = itemId,
             position = position,
-            eulerAngles = rotation.eulerAngles
+            eulerAngles = rotation.eulerAngles,
+            variant = variant
         });
 
         Changed?.Invoke(ProgressChange.BuiltItems);
