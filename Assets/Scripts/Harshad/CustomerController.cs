@@ -465,7 +465,7 @@ public class CustomerController : MonoBehaviour
                 // When the customer reaches the table, begin thinking.
                 if (reachedSeat)
                 {
-                    
+                   
 
                     state = CustomerState.Thinking;
                     timer = 0f;
@@ -607,6 +607,8 @@ public class CustomerController : MonoBehaviour
                 break;
         }
     }
+
+
 
     // --------------------------------------------------
     // PLAYER INTERACTION
