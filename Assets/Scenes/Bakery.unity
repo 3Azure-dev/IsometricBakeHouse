@@ -130953,7 +130953,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CustomerPool
   normalCustomerPrefab: {fileID: 3103791243083777623, guid: 14c5980911403cf40bce6a93959537e3, type: 3}
-  vipCustomerPrefab: {fileID: 4819274423209534283, guid: b18a86e565e6ed84b95171f3e7868e58, type: 3}
+  vipCustomerPrefab: {fileID: 3103791243083777623, guid: 8d2d154bc06cfe744918bb2545eb8214, type: 3}
   normalPoolSize: 5
   vipPoolSize: 2
 --- !u!1001 &545063596
