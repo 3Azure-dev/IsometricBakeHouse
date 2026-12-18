@@ -23,7 +23,7 @@ public class FurnitureRestorer : MonoBehaviour
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (scene.name != BakerySceneName) return;
-        if (FindFirstObjectByType<FurnitureRestorer>() != null) return;
+        if (FindAnyObjectByType<FurnitureRestorer>() != null) return;
 
         new GameObject("FurnitureRestorer", typeof(FurnitureRestorer));
     }
@@ -48,7 +48,7 @@ public class FurnitureRestorer : MonoBehaviour
     {
         if (BakeryProgress.Instance == null) return;
 
-        BuildPlacer placer = FindFirstObjectByType<BuildPlacer>();
+        BuildPlacer placer = FindAnyObjectByType<BuildPlacer>();
         if (placer == null || placer.Catalogue == null)
         {
             Debug.LogWarning("FurnitureRestorer: no BuildPlacer with a catalogue in this scene.");
@@ -69,6 +69,10 @@ public class FurnitureRestorer : MonoBehaviour
 
             GameObject built = Instantiate(data.prefab, item.position, Quaternion.Euler(item.eulerAngles));
             built.name = data.furnitureName;
+
+            // Decorations: the same look as when it was built
+            DecorVariants decor = built.GetComponent<DecorVariants>();
+            if (decor != null) decor.Show(item.variant);
 
             // Seats: a table must join the customers' seating again
             BakeryTable table = built.GetComponentInChildren<BakeryTable>();

@@ -18,7 +18,7 @@ MonoBehaviour:
   appeal: 3
   seats: 0
   blueprintDiamonds: 20
-  prefab: {fileID: 0}
+  prefab: {fileID: 2059191086715744904, guid: 0cd311f5384ba10499020f6116b0f401, type: 3}
   materialBoxes: 1
   itemId: Decoration_Large
   materialId: Wood

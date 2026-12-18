@@ -14,9 +14,13 @@ public class Blueprint : MonoBehaviour, IInteractable
     public int MaterialsMissing => MaterialsNeeded - MaterialsIn;
     public bool IsFull => MaterialsIn >= MaterialsNeeded;
 
-    public void Init(FurnitureData data)
+    public int Variant { get; private set; }
+    private bool isBuilt;
+
+    public void Init(FurnitureData data, int variant = 0)
     {
         Data = data;
+        Variant = variant;
         name = "Blueprint_" + data.furnitureName;
         Debug.Log($"{name}: needs {MaterialsNeeded} {data.materialId}");
     }
@@ -53,15 +57,29 @@ public class Blueprint : MonoBehaviour, IInteractable
 
     private void Build()
     {
+        isBuilt = true;
+
         GameObject built = Instantiate(Data.prefab, transform.position, transform.rotation);
         built.name = Data.furnitureName;
 
+        DecorVariants decor = built.GetComponent<DecorVariants>();
+        if (decor != null) decor.Show(Variant);
+
         if (BakeryProgress.Instance != null)
-            BakeryProgress.Instance.AddBuiltItem(Data.itemId, transform.position, transform.rotation);
+            BakeryProgress.Instance.AddBuiltItem(Data.itemId, transform.position, transform.rotation, Variant);
 
         Built?.Invoke(Data, built);
         if (BakeryFX.Instance != null) BakeryFX.Instance.Dust(transform.position);
         Destroy(gameObject);
+    }
+
+    // SCRUM-818: leaving the Bakery (hunt, menu) before building gives the blueprint and materials back
+    private void OnDestroy()
+    {
+        if (isBuilt || Data == null || BakeryProgress.Instance == null) return;
+
+        BakeryProgress.Instance.AddBlueprint(Data.itemId);
+        if (MaterialsIn > 0) BakeryProgress.Instance.AddMaterial(Data.materialId, MaterialsIn);
     }
 
     [ContextMenu("Test: add 1 material")]
