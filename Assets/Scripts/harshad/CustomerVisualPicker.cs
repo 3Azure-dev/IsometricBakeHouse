@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 // SCRUM-805: swaps the white-box "Visual" for a random approved model every time the customer spawns.
 // Put it on the customer ROOT (NormalCostomer / VIPCustomer prefab), not on the child.
@@ -51,8 +52,10 @@ public class CustomerVisualPicker : MonoBehaviour
 
             GameObject m = Instantiate(models[i], parent);
             m.name = models[i].name;
-            m.transform.localPosition = visualOffset;
+            m.transform.localPosition = Vector3.zero;
             m.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            AlignFeet(m);                                   // feet on the floor, whatever the model's pivot is
+            m.transform.localPosition += visualOffset;      // your own extra nudge, if any
 
             // The customer root already has the collider and NavMeshAgent. The model must not add its own.
             foreach (Collider c in m.GetComponentsInChildren<Collider>()) c.enabled = false;
@@ -62,6 +65,52 @@ public class CustomerVisualPicker : MonoBehaviour
         }
     }
 
+
+    // SCRUM-805: moves the model up or down so its lowest point (the feet) touches the floor.
+    // The floor is Base Offset below the customer's root point.
+    private void AlignFeet(GameObject model)
+    {
+        float floorY = 0f;
+
+        NavMeshAgent agent = GetComponent<NavMeshAgent>();
+        if (agent != null) floorY = -agent.baseOffset;
+
+        Matrix4x4 toRoot = transform.worldToLocalMatrix;
+        float lowest = float.MaxValue;
+
+        foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+        {
+            Bounds b;
+
+            if (r is SkinnedMeshRenderer skinned)
+            {
+                b = skinned.localBounds;
+            }
+            else
+            {
+                MeshFilter mf = r.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+                b = mf.sharedMesh.bounds;
+            }
+
+            Matrix4x4 rendererToRoot = toRoot * r.transform.localToWorldMatrix;
+
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = b.center + Vector3.Scale(b.extents, new Vector3(
+                    (i & 1) == 0 ? -1f : 1f,
+                    (i & 2) == 0 ? -1f : 1f,
+                    (i & 4) == 0 ? -1f : 1f));
+
+                float y = rendererToRoot.MultiplyPoint3x4(corner).y;
+                if (y < lowest) lowest = y;
+            }
+        }
+
+        if (lowest == float.MaxValue) return;
+
+        model.transform.localPosition += new Vector3(0f, floorY - lowest, 0f);
+    }
     // The pool calls SetActive(true) on every spawn, so this runs each time, including reused customers
     private void OnEnable()
     {
