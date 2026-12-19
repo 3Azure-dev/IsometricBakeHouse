@@ -30,6 +30,10 @@ public class CustomerController : MonoBehaviour
     private BakeryOrder myOrder;
     private NavMeshAgent agent;
     private Transform mySeat;
+    private Transform plannedSeat;
+    private Vector3 seatApproach;
+    private bool seatPathRequested;
+    private CustomerVisualPicker visualPicker;
     private CustomerState state;
     private Collider bodyCollider;
 
@@ -127,6 +131,7 @@ public class CustomerController : MonoBehaviour
     {
 
         bodyCollider = GetComponent<Collider>();
+        visualPicker = GetComponent<CustomerVisualPicker>();
 
         if (settings == null)
         {
@@ -242,9 +247,107 @@ public class CustomerController : MonoBehaviour
 
     // A seat at a clear table is free.
     // The customer starts walking towards that table.
+    // Choose a walkable position beside the chair. The visual moves onto
+    // the chair after arrival, while the agent stays on the NavMesh.
+    public bool TryPlanSeat(Transform seat)
+    {
+        if (seat == null || agent == null || !agent.enabled || !agent.isOnNavMesh)
+            return false;
+
+        BakeryTable table = seat.GetComponentInParent<BakeryTable>();
+        if (table == null) return false;
+
+        Vector3 surface = table.GetSeatSurface(seat);
+        Vector3 outward = -table.GetSeatFacing(seat);
+        Vector3 side = Vector3.Cross(Vector3.up, outward).normalized;
+        Vector3[] directions = { outward, side, -side, (outward + side).normalized, (outward - side).normalized };
+        var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+        NavMeshPath path = new NavMeshPath();
+        float floorY = seat.position.y;
+        bool foundChair = false;
+        foreach (Collider chair in seat.GetComponentsInChildren<Collider>())
+        {
+            if (!chair.enabled || chair.isTrigger) continue;
+            floorY = foundChair ? Mathf.Min(floorY, chair.bounds.min.y) : chair.bounds.min.y;
+            foundChair = true;
+        }
+
+        foreach (Vector3 direction in directions)
+        {
+            float clearance = table.GetSeatClearance(seat, surface, direction);
+            for (int step = 0; step < 4; step++)
+            {
+                Vector3 candidate = surface + direction * (clearance + agent.radius + 0.15f + step * 0.5f);
+                candidate.y = floorY + 0.05f;
+                if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, 1.5f, filter)) continue;
+                Vector3 snap = hit.position - candidate;
+                snap.y = 0f;
+                if (snap.sqrMagnitude > 0.25f) continue;
+                if (Vector3.Dot(hit.position - surface, direction) < clearance + agent.radius * 0.75f) continue;
+                if (!agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+
+                plannedSeat = seat;
+                seatApproach = hit.position;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool MoveToSeat()
+    {
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh) return false;
+
+        if (!seatPathRequested)
+        {
+            seatPathRequested = agent.SetDestination(seatApproach);
+            if (!seatPathRequested) AbandonSeat();
+            return false;
+        }
+
+        if (agent.pathPending) return false;
+
+        Vector3 distance = agent.nextPosition - seatApproach;
+        distance.y = 0f;
+        float stop = agent.stoppingDistance + 0.05f;
+        if (distance.sqrMagnitude <= stop * stop)
+        {
+            agent.ResetPath();
+            return true;
+        }
+
+        if (agent.hasPath && agent.pathStatus != NavMeshPathStatus.PathComplete)
+        {
+            agent.ResetPath();
+            AbandonSeat();
+        }
+        else if (!agent.hasPath)
+        {
+            AbandonSeat();
+        }
+
+        return false;
+    }
+
+    private void AbandonSeat()
+    {
+        if (CustomerManager.Instance != null) CustomerManager.Instance.ReleaseSeat(mySeat);
+        mySeat = null;
+        plannedSeat = null;
+        seatPathRequested = false;
+        state = CustomerState.Leaving;
+    }
+
     public void GoToSeat(Transform seat)
     {
         mySeat = seat;
+        if (plannedSeat != seat && !TryPlanSeat(seat))
+        {
+            AbandonSeat();
+            return;
+        }
+        seatPathRequested = false;
 
         if (agent != null)
         {
@@ -391,6 +494,7 @@ public class CustomerController : MonoBehaviour
 
     private void Update()
     {
+        if (state == CustomerState.Leaving && visualPicker != null) visualPicker.ClearSeated();
         // SCRUM-804: solid while sitting (player can't walk through), trigger while walking (can't drag the player)
         if (bodyCollider != null)
         {
@@ -435,7 +539,7 @@ public class CustomerController : MonoBehaviour
                 }
 
                 // Move towards the assigned table.
-                bool reachedSeat = MoveTo(mySeat.position);
+                bool reachedSeat = MoveToSeat();
 
                 // Play the bell when the customer actually starts moving.
                 if (!arrivalBellPlayed &&
@@ -465,6 +569,7 @@ public class CustomerController : MonoBehaviour
                 // When the customer reaches the table, begin thinking.
                 if (reachedSeat)
                 {
+                    if (visualPicker != null) visualPicker.SetSeated(mySeat);
                    
 
                     state = CustomerState.Thinking;
@@ -1078,6 +1183,8 @@ public class CustomerController : MonoBehaviour
         }
 
         mySeat = null;
+        plannedSeat = null;
+        seatPathRequested = false;
         myOrder = null;
         timer = 0f;
         orderTimeLeft = 0f;

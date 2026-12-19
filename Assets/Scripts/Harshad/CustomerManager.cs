@@ -28,6 +28,7 @@ public class CustomerManager : MonoBehaviour
     private readonly Queue<CustomerController> doorQueue = new Queue<CustomerController>();
 
     private CustomerController customerAtCounter;
+    private float nextSeatCheckTime;
 
     private void Awake()
     {
@@ -60,6 +61,8 @@ public class CustomerManager : MonoBehaviour
         if (tables.Contains(table)) return;
 
         tables.Add(table);
+        table.EnableBuiltNavigation();
+        nextSeatCheckTime = Time.time + 0.75f;
         Debug.Log("CustomerManager: table added, now " + tables.Count + " tables");
     }
 
@@ -124,6 +127,7 @@ public class CustomerManager : MonoBehaviour
     // One customer at a time, with a small gap, up to the number of free seats.
     private void SeatWaitingCustomers()
     {
+        if (Time.time < nextSeatCheckTime) return;
         while (doorQueue.Count > 0)
         {
             CustomerController customer = doorQueue.Peek();
@@ -147,10 +151,11 @@ public class CustomerManager : MonoBehaviour
             }
 
             // No clean table with a free seat = keep waiting on the road
-            Transform seat = TakeFreeSeat();
+            Transform seat = TakeFreeSeat(customer);
 
             if (seat == null)
             {
+                nextSeatCheckTime = Time.time + 0.5f;
                 return;
             }
 
@@ -177,7 +182,7 @@ public class CustomerManager : MonoBehaviour
         }
     }
 
-    private Transform TakeFreeSeat()
+    private Transform TakeFreeSeat(CustomerController customer)
     {
         int maxSeats = settings != null ? settings.seatsPerTable : 2;
 
@@ -190,7 +195,7 @@ public class CustomerManager : MonoBehaviour
 
             Transform seat;
 
-            if (table.TryTakeSeat(maxSeats, out seat))
+            if (table.TryTakeSeat(maxSeats, customer.TryPlanSeat, out seat))
             {
                 return seat;
             }

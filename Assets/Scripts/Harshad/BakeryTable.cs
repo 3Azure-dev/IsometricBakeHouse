@@ -14,6 +14,132 @@ public class BakeryTable : MonoBehaviour
 
     private readonly List<Transform> takenSeats = new List<Transform>();
 
+    // Seat transforms in the table prefabs are chair parents. The chair mesh
+    // can be offset from that parent, so locate the actual sitting surface.
+    private readonly Dictionary<Transform, Vector3> seatSurfaces = new Dictionary<Transform, Vector3>();
+
+    public Vector3 GetSeatSurface(Transform seat)
+    {
+        if (seatSurfaces.TryGetValue(seat, out Vector3 local))
+            return seat.TransformPoint(local);
+
+        Collider chair = null;
+        float largest = 0f;
+        foreach (Collider c in seat.GetComponentsInChildren<Collider>())
+        {
+            if (!c.enabled || c.isTrigger) continue;
+            float area = c.bounds.size.x * c.bounds.size.z;
+            if (area > largest) { largest = area; chair = c; }
+        }
+
+        Vector3 surface = seat.position;
+        if (chair != null)
+        {
+            Bounds b = chair.bounds;
+            // Find the broad horizontal surface in the middle of the chair.
+            // Raycast against this chair alone so the table cannot hide it.
+            const int bins = 12;
+            int[] counts = new int[bins];
+            List<Vector3> points = new List<Vector3>();
+            List<int> levels = new List<int>();
+            for (int x = 0; x < 21; x++)
+            for (int z = 0; z < 21; z++)
+            {
+                float px = Mathf.Lerp(b.min.x, b.max.x, (x + 0.5f) / 21f);
+                float pz = Mathf.Lerp(b.min.z, b.max.z, (z + 0.5f) / 21f);
+                Ray ray = new Ray(new Vector3(px, b.max.y + 0.1f, pz), Vector3.down);
+                if (!chair.Raycast(ray, out RaycastHit hit, b.size.y + 0.2f) || hit.normal.y < 0.75f)
+                    continue;
+                float h = (hit.point.y - b.min.y) / Mathf.Max(b.size.y, 0.001f);
+                if (h < 0.25f || h > 0.75f) continue;
+                int level = Mathf.Clamp(Mathf.FloorToInt((h - 0.25f) / 0.5f * bins), 0, bins - 1);
+                counts[level]++;
+                points.Add(hit.point);
+                levels.Add(level);
+            }
+
+            int best = 0;
+            for (int i = 1; i < bins; i++)
+                if (counts[i] > counts[best]) best = i;
+
+            if (counts[best] > 0)
+            {
+                Vector3 sum = Vector3.zero;
+                int count = 0;
+                for (int i = 0; i < points.Count; i++)
+                {
+                    if (Mathf.Abs(levels[i] - best) > 1) continue;
+                    sum += points[i];
+                    count++;
+                }
+                surface = sum / count;
+            }
+            else
+            {
+                surface = new Vector3(b.center.x, b.min.y + b.size.y * 0.48f, b.center.z);
+            }
+        }
+
+        seatSurfaces[seat] = seat.InverseTransformPoint(surface);
+        return surface;
+    }
+
+    public Vector3 GetSeatFacing(Transform seat)
+    {
+        Vector3 facing = transform.position - GetSeatSurface(seat);
+        facing.y = 0f;
+        if (facing.sqrMagnitude < 0.001f)
+        {
+            facing = seat.forward;
+            facing.y = 0f;
+        }
+        return facing.sqrMagnitude > 0.001f ? facing.normalized : Vector3.forward;
+    }
+
+    public float GetSeatClearance(Transform seat, Vector3 surface, Vector3 direction)
+    {
+        float extent = 0.2f;
+        foreach (Collider c in seat.GetComponentsInChildren<Collider>())
+        {
+            if (!c.enabled || c.isTrigger) continue;
+            Bounds b = c.bounds;
+            float edge = Vector3.Dot(b.center - surface, direction)
+                + Mathf.Abs(direction.x) * b.extents.x + Mathf.Abs(direction.z) * b.extents.z;
+            extent = Mathf.Max(extent, edge);
+        }
+        return extent;
+    }
+
+    // Built and restored tables are absent from the baked NavMesh.
+    public void EnableBuiltNavigation()
+    {
+        if (GetComponentInChildren<UnityEngine.AI.NavMeshObstacle>() != null) return;
+
+        Bounds localBounds = new Bounds();
+        bool found = false;
+        foreach (Collider c in GetComponentsInChildren<Collider>())
+        {
+            if (!c.enabled || c.isTrigger) continue;
+            Bounds b = c.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = b.center + Vector3.Scale(b.extents, new Vector3(
+                    (i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                Vector3 p = transform.InverseTransformPoint(corner);
+                if (!found) { localBounds = new Bounds(p, Vector3.zero); found = true; }
+                else localBounds.Encapsulate(p);
+            }
+        }
+
+        if (!found) return;
+        var obstacle = gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+        obstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+        obstacle.center = localBounds.center;
+        obstacle.size = localBounds.size;
+        obstacle.carving = true;
+        obstacle.carveOnlyStationary = true;
+    }
+
     // plateOnSeat[i] is true while a dirty plate is showing at seat i
     private bool[] plateOnSeat;
    
@@ -71,7 +197,7 @@ public class BakeryTable : MonoBehaviour
     // --------------------------------------------------
 
     // Tries to give out a free seat. Only works while the table is clear.
-    public bool TryTakeSeat(int maxSeats, out Transform seat)
+    public bool TryTakeSeat(int maxSeats, System.Predicate<Transform> canReach, out Transform seat)
     {
         seat = null;
 
@@ -84,7 +210,7 @@ public class BakeryTable : MonoBehaviour
 
         for (int i = 0; i < usableSeats; i++)
         {
-            if (seats[i] != null && !takenSeats.Contains(seats[i]))
+            if (seats[i] != null && !takenSeats.Contains(seats[i]) && (canReach == null || canReach(seats[i])))
             {
                 takenSeats.Add(seats[i]);
                 seat = seats[i];

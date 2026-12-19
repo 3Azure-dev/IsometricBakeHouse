@@ -25,6 +25,8 @@ public abstract class ProximityPromptBase : MonoBehaviour
     [SerializeField] private bool debugForceShow;
 
     private PromptPopper popper;
+    private PromptFaceCamera promptFaceCamera;
+    private WorldSpaceBillboard worldSpaceBillboard;
     private bool isShowing;
 
     // Each prompt says when its game-state condition is true.
@@ -58,6 +60,8 @@ public abstract class ProximityPromptBase : MonoBehaviour
         }
 
         popper = promptRoot.GetComponent<PromptPopper>();
+        promptFaceCamera = promptRoot.GetComponent<PromptFaceCamera>();
+        worldSpaceBillboard = promptRoot.GetComponent<WorldSpaceBillboard>();
         promptRoot.SetActive(false);
 
         // A prefab file is not the real player (built tables spawn with this), so find the scene one.
@@ -112,6 +116,13 @@ public abstract class ProximityPromptBase : MonoBehaviour
         string text = CurrentLabel;
         if (label != null && !string.IsNullOrEmpty(text))
             label.text = text;
+
+        // Dirty-plate pins face the player while visible. Other prompts retain camera-facing behavior.
+        if (this is DirtyPlatePrompt)
+        {
+            if (promptFaceCamera != null) promptFaceCamera.SetLookTarget(player);
+            if (worldSpaceBillboard != null) worldSpaceBillboard.SetLookTarget(player);
+        }
 
         promptRoot.SetActive(true);
         LayoutRebuilder.ForceRebuildLayoutImmediate(promptRoot.GetComponent<RectTransform>());

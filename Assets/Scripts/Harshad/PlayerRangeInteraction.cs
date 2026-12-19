@@ -60,6 +60,13 @@ public class PlayerRangeInteraction : MonoBehaviour
         if (highlight != null)
             highlight.SetPlayerInRange(other, false);
 
+        if (other.CompareTag(interactableTag) && OrderBoardUI.Instance != null)
+        {
+            CustomerController customer = other.GetComponentInParent<CustomerController>();
+            if (customer != null)
+                OrderBoardUI.Instance.CloseIfCustomerOutOfRange(customer);
+        }
+
         CloseMenuOf(other);
     }
 
