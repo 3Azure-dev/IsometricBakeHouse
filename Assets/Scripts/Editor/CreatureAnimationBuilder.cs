@@ -24,7 +24,7 @@ public static class CreatureAnimationBuilder
     }
 
     // Flour is the base. The other 8 each have their own look. Change numbers here and rerun.
-    static readonly Style Flour = new Style { name = "Flour", specialTilt = 10f };
+    static readonly Style Flour = new Style { name = "Flour", idleBob = 0.035f, runSquash = 1.07f, specialX = 1.05f, specialY = 0.95f, specialTilt = 4f };
 
     static readonly Style[] Others =
     {
@@ -129,6 +129,9 @@ public static class CreatureAnimationBuilder
 
         foreach (var st in Others)
         {
+            // Seeds and Yeast use SpriteSkin limb clips; this legacy builder creates whole-root squash/hop clips.
+            if (st.name == "Seeds" || st.name == "Yeast") continue;
+
             var map = new Dictionary<string, AnimationClip>
             {
                 { "Flour_Idle",    MakeIdle(st) },

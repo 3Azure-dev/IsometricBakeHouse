@@ -18,6 +18,7 @@ public class PlayerController : MonoBehaviour
 
     [Header("Facing")]
     [SerializeField] private SpriteRenderer _visual;   // drag Visual here
+    [SerializeField] private Transform _rigVisual; // optional rig root to mirror
     [SerializeField] private Transform _wandPivot;     // drag WandPivot here
     [SerializeField] private float _handOffsetX = 0.2f;
     [SerializeField] private float _handOffsetY = -0.25f;
@@ -286,6 +287,13 @@ public class PlayerController : MonoBehaviour
         // so the collider, physics and wand aim are not mirrored.
         if (_visual != null)
             _visual.flipX = !right;
+
+        if (_rigVisual != null)
+        {
+            Vector3 scale = _rigVisual.localScale;
+            scale.x = Mathf.Abs(scale.x) * (right ? 1f : -1f);
+            _rigVisual.localScale = scale;
+        }
 
         // Move the held wand to the hand on the side the chef faces.
         if (_wandPivot != null)
