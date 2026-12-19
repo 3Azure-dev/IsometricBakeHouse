@@ -14,6 +14,8 @@ public class ExpansionPlotManager : MonoBehaviour
         public GameObject expansionFloor;
         [Tooltip("Drag the parent group of your new walls here (e.g., Walls_Plot1)")]
         public GameObject newWalls;
+        [Tooltip("Shared boundary walls to remove when this plot is built.")]
+        public Transform[] sharedWalls;
         [HideInInspector] public bool isUnlocked = false;
     }
 
@@ -70,6 +72,8 @@ public class ExpansionPlotManager : MonoBehaviour
 
         // 4. Unlock and Animate!
         UnlockPlot(targetPlot);
+        if (SaveSystem.Instance != null)
+            SaveSystem.Instance.Save();
         return true;
     }
 
@@ -84,43 +88,132 @@ public class ExpansionPlotManager : MonoBehaviour
         if (plot.expansionFloor == null) yield break;
 
         Transform floorT = plot.expansionFloor.transform;
-        Transform blockerT = plot.blocker != null ? plot.blocker.transform : null;
+        Transform wallsT = plot.newWalls != null ? plot.newWalls.transform : null;
+        Vector3 floorPosition = floorT.position;
+        Vector3 wallsPosition = wallsT != null ? wallsT.position : Vector3.zero;
+        const float dropHeight = 5f;
+        const float duration = 1.1f;
 
+        floorT.position = floorPosition + Vector3.up * dropHeight;
+        if (wallsT != null) wallsT.position = wallsPosition + Vector3.up * dropHeight;
         plot.expansionFloor.SetActive(true);
+        if (plot.newWalls != null) plot.newWalls.SetActive(true);
 
-        Vector3 targetFloorScale = floorT.localScale;
-        Vector3 targetBlockerScale = blockerT != null ? blockerT.localScale : Vector3.zero;
-
-        floorT.localScale = Vector3.zero;
-
-        float duration = 0.6f;
         float elapsed = 0f;
-
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            float t = elapsed / duration;
-
-            floorT.localScale = Vector3.Lerp(Vector3.zero, targetFloorScale, t);
-            if (blockerT != null)
-                blockerT.localScale = Vector3.Lerp(targetBlockerScale, Vector3.zero, t);
-
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+            floorT.position = floorPosition + Vector3.up * (dropHeight * (1f - t));
+            if (wallsT != null) wallsT.position = wallsPosition + Vector3.up * (dropHeight * (1f - t));
             yield return null;
         }
 
-        floorT.localScale = targetFloorScale;
-        if (plot.newWalls != null) plot.newWalls.SetActive(true);
+        floorT.position = floorPosition;
+        if (wallsT != null) wallsT.position = wallsPosition;
         if (plot.blocker != null) plot.blocker.SetActive(false);
 
-        NavMeshSurface surface = FindAnyObjectByType<NavMeshSurface>();
-        if (surface != null)
+        if (plot.sharedWalls != null)
         {
-            surface.BuildNavMesh();
+            foreach (Transform wall in plot.sharedWalls)
+                if (wall != null) wall.gameObject.SetActive(false);
         }
+
+        ApplyPlotNavigation(plot.plotData.plotNumber);
 
         Debug.Log($"Plot {plot.plotData.plotNumber} unlocked! Floor and walls expanded.");
     }
 
+    // Plot navigation is baked in the editor. Swapping it avoids a runtime bake.
+    private void ApplyPlotNavigation(int plotNumber)
+    {
+        NavMeshSurface surface = FindAnyObjectByType<NavMeshSurface>();
+        var data = Resources.Load<UnityEngine.AI.NavMeshData>("PlotNavigation/Plot" + plotNumber);
+        if (surface == null || data == null)
+        {
+            Debug.LogError("Missing navigation data for plot " + plotNumber);
+            return;
+        }
+
+        var agents = FindObjectsByType<UnityEngine.AI.NavMeshAgent>(FindObjectsSortMode.None);
+        var destinations = new Vector3[agents.Length];
+        var hadPath = new bool[agents.Length];
+        for (int i = 0; i < agents.Length; i++)
+        {
+            var agent = agents[i];
+            hadPath[i] = agent.enabled && agent.isOnNavMesh && (agent.hasPath || agent.pathPending);
+            if (hadPath[i]) destinations[i] = agent.destination;
+        }
+
+        // Keep replacement data present throughout the swap.
+        var replacement = UnityEngine.AI.NavMesh.AddNavMeshData(data, surface.transform.position, surface.transform.rotation);
+        if (!replacement.valid) { Debug.LogError("Could not add plot navigation."); return; }
+        surface.RemoveData();
+        surface.navMeshData = data;
+        surface.AddData();
+        replacement.Remove();
+
+        for (int i = 0; i < agents.Length; i++)
+        {
+            var agent = agents[i];
+            if (agent == null || !agent.enabled) continue;
+            if (!agent.isOnNavMesh)
+            {
+                var filter = new UnityEngine.AI.NavMeshQueryFilter
+                    { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+                if (UnityEngine.AI.NavMesh.SamplePosition(agent.transform.position, out var hit, 1.5f, filter))
+                {
+                    agent.enabled = false;
+                    agent.transform.position = hit.position;
+                    agent.enabled = true;
+                }
+            }
+            if (hadPath[i] && agent.isOnNavMesh && !agent.hasPath && !agent.pathPending)
+                agent.SetDestination(destinations[i]);
+        }
+    }
+
+    public List<bool> GetUnlockedPlotStates()
+    {
+        var states = new List<bool>(plots.Count);
+        foreach (PlotSceneData plot in plots)
+            states.Add(plot.isUnlocked);
+        return states;
+    }
+
+    public void RestoreUnlockedPlotStates(IList<bool> savedStates)
+    {
+        if (savedStates == null) return;
+
+        bool previousPlotUnlocked = true;
+        int highestUnlockedPlot = 0;
+        for (int i = 0; i < plots.Count; i++)
+        {
+            PlotSceneData plot = plots[i];
+            bool unlocked = previousPlotUnlocked && i < savedStates.Count && savedStates[i];
+            plot.isUnlocked = unlocked;
+
+            if (plot.expansionFloor != null) plot.expansionFloor.SetActive(unlocked);
+            if (plot.newWalls != null) plot.newWalls.SetActive(unlocked);
+            if (plot.blocker != null) plot.blocker.SetActive(!unlocked);
+
+            if (unlocked)
+            {
+                if (plot.sharedWalls != null)
+                {
+                    foreach (Transform wall in plot.sharedWalls)
+                        if (wall != null) wall.gameObject.SetActive(false);
+                }
+
+                highestUnlockedPlot = plot.plotData != null ? plot.plotData.plotNumber : i + 1;
+            }
+
+            previousPlotUnlocked = unlocked;
+        }
+
+        if (highestUnlockedPlot > 0)
+            ApplyPlotNavigation(highestUnlockedPlot);
+    }
     // Helper for the Shop UI
     public bool IsPlotUnlocked(int plotNumber)
     {

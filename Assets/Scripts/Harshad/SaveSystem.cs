@@ -31,6 +31,7 @@ public class SaveSystem : MonoBehaviour
         public List<IngredientEntry> shelfIngredients = new List<IngredientEntry>();
         public bool startingGranted;
         public List<BuiltItem> builtItems = new List<BuiltItem>();
+        public List<bool> unlockedPlots = new List<bool>();
 
 
     }
@@ -52,6 +53,7 @@ public class SaveSystem : MonoBehaviour
     private bool subscribedToClock;
 
     private readonly Dictionary<string, int> shelfCache = new Dictionary<string, int>();
+    private readonly List<bool> unlockedPlotCache = new List<bool>();
 
     private static string SavePath
     {
@@ -146,6 +148,7 @@ public class SaveSystem : MonoBehaviour
             File.Delete(SavePath);
 
         shelfCache.Clear();
+        unlockedPlotCache.Clear();
         ready = false;       
         scheduled = false;    
         skipLoad = true;
@@ -217,7 +220,14 @@ public class SaveSystem : MonoBehaviour
 
         data.startingGranted = StartingStateInitializer.WasGranted;
         data.builtItems = BakeryProgress.Instance.GetBuiltItems();
-        data.version = 3;
+        ExpansionPlotManager plotManager = FindAnyObjectByType<ExpansionPlotManager>();
+        if (plotManager != null)
+        {
+            unlockedPlotCache.Clear();
+            unlockedPlotCache.AddRange(plotManager.GetUnlockedPlotStates());
+        }
+        data.unlockedPlots = new List<bool>(unlockedPlotCache);
+        data.version = 4;
 
         File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
 
@@ -267,6 +277,16 @@ public class SaveSystem : MonoBehaviour
 
         if (DayNightClock.Instance != null)
             DayNightClock.Instance.SetDayNumber(data.dayNumber);
+
+        unlockedPlotCache.Clear();
+        if (data.version >= 4 && data.unlockedPlots != null)
+        {
+            unlockedPlotCache.AddRange(data.unlockedPlots);
+            ExpansionPlotManager plotManager = FindAnyObjectByType<ExpansionPlotManager>();
+            if (plotManager != null)
+                plotManager.RestoreUnlockedPlotStates(unlockedPlotCache);
+        }
+
         bool newFormat = data.version >= 2;
 
         // Bag. In an old save this list is bag + shelf merged, so it all goes to the bag as before.
