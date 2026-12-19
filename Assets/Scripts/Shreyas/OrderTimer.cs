@@ -100,6 +100,8 @@ public class OrderTimer : MonoBehaviour
     private Sprite defaultIconSprite;
     private int shownKey = -1;
     private Camera activeCam;
+    private readonly System.Collections.Generic.Dictionary<MeshFilter, Vector3> headAnchors =
+        new System.Collections.Generic.Dictionary<MeshFilter, Vector3>();
 
 
     // --------------------------------------------------
@@ -293,6 +295,8 @@ public class OrderTimer : MonoBehaviour
 
         bool found = false;
         Bounds bounds = new Bounds();
+        MeshFilter bodyMesh = null;
+        float bodyHeight = 0f;
 
         foreach (Renderer r in renderers)
         {
@@ -301,6 +305,13 @@ public class OrderTimer : MonoBehaviour
                 continue;
             if (r.transform.IsChildOf(faceCameraTarget))
                 continue;
+
+            MeshFilter filter = r.GetComponent<MeshFilter>();
+            if (filter != null && filter.sharedMesh != null && r.bounds.size.y > bodyHeight)
+            {
+                bodyMesh = filter;
+                bodyHeight = r.bounds.size.y;
+            }
 
             if (!found)
             {
@@ -317,8 +328,56 @@ public class OrderTimer : MonoBehaviour
             return;
 
         Vector3 pos = faceCameraTarget.position;
+        if (bodyMesh != null && TryGetHeadCenter(bodyMesh, out Vector3 head))
+        {
+            pos.x = head.x;
+            pos.z = head.z;
+        }
         pos.y = bounds.max.y + headClearance;
         faceCameraTarget.position = pos;
+    }
+
+    // Cache the center of the head in mesh space so it follows the seated pose
+    // and the customer's rotation without reading vertices every frame.
+    private bool TryGetHeadCenter(MeshFilter filter, out Vector3 worldCenter)
+    {
+        if (headAnchors.TryGetValue(filter, out Vector3 localCenter))
+        {
+            worldCenter = filter.transform.TransformPoint(localCenter);
+            return true;
+        }
+
+        Mesh mesh = filter.sharedMesh;
+        if (mesh == null || !mesh.isReadable)
+        {
+            worldCenter = default;
+            return false;
+        }
+
+        Bounds bounds = filter.GetComponent<Renderer>().bounds;
+        float low = bounds.min.y + bounds.size.y * 0.65f;
+        float high = bounds.min.y + bounds.size.y * 0.85f;
+        Matrix4x4 toWorld = filter.transform.localToWorldMatrix;
+        Bounds headBounds = new Bounds();
+        bool found = false;
+        foreach (Vector3 vertex in mesh.vertices)
+        {
+            Vector3 point = toWorld.MultiplyPoint3x4(vertex);
+            if (point.y < low || point.y > high) continue;
+            if (!found) { headBounds = new Bounds(point, Vector3.zero); found = true; }
+            else headBounds.Encapsulate(point);
+        }
+
+        if (!found)
+        {
+            worldCenter = default;
+            return false;
+        }
+
+        worldCenter = headBounds.center;
+        localCenter = filter.transform.InverseTransformPoint(worldCenter);
+        headAnchors[filter] = localCenter;
+        return true;
     }
 
     // The camera that is drawing the screen right now.

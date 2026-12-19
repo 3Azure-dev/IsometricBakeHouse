@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using TMPro;
+using UnityEngine.Rendering;
 
 // SCRUM-393 / 818: move a furniture ghost around, click to place the blueprint.
 // B = start placing, B again = next owned blueprint, R = rotate, Left click = place, Right click = cancel.
@@ -40,6 +41,9 @@ public class BuildPlacer : MonoBehaviour
     private bool canPlace;
     private float yaw;
     private string hint;
+    private GameObject placementGridObject;
+    private Mesh placementGridMesh;
+    private Material placementGridMaterial;
 
     // State: Placing while a ghost exists, Idle otherwise
     public bool IsPlacing => ghost != null;
@@ -144,6 +148,7 @@ public class BuildPlacer : MonoBehaviour
         foreach (Behaviour b in ghost.GetComponentsInChildren<Behaviour>(true)) b.enabled = false;
 
         ghostRenderers = ghost.GetComponentsInChildren<Renderer>(true);
+        ShowPlacementGrid();
     }
 
     private void MoveGhost(Vector2 cursorPosition)
@@ -255,6 +260,164 @@ public class BuildPlacer : MonoBehaviour
         }
     }
 
+    // Show the same world-space grid as placement snapping while a furniture ghost is active.
+    // Each segment is clipped against an active floor collider, so locked plots stay clear.
+    private void ShowPlacementGrid()
+    {
+        HidePlacementGrid();
+        if (gridSize <= 0f) return;
+
+        Collider[] colliders = FindObjectsByType<Collider>();
+        var vertices = new List<Vector3>();
+        var triangles = new List<int>();
+        var drawnSegments = new HashSet<Vector3Int>();
+        const int segmentsPerCell = 4;
+        float segmentLength = gridSize / segmentsPerCell;
+
+        foreach (Collider floor in colliders)
+        {
+            if (floor == null || !floor.enabled || !floor.gameObject.activeInHierarchy || floor.isTrigger)
+                continue;
+            if ((floorLayer.value & (1 << floor.gameObject.layer)) == 0)
+                continue;
+
+            Bounds bounds = floor.bounds;
+            int minX = Mathf.CeilToInt(bounds.min.x / gridSize);
+            int maxX = Mathf.FloorToInt(bounds.max.x / gridSize);
+            int minZ = Mathf.CeilToInt(bounds.min.z / gridSize);
+            int maxZ = Mathf.FloorToInt(bounds.max.z / gridSize);
+            float lineY = bounds.max.y + 5f;
+            float rayDistance = Mathf.Max(10f, bounds.size.y + 10f);
+
+            // Lines parallel to Z, sampled so irregular floor colliders clip at their edges.
+            for (int xIndex = minX; xIndex <= maxX; xIndex++)
+            {
+                float x = xIndex * gridSize;
+                for (int zCell = minZ; zCell < maxZ; zCell++)
+                {
+                    for (int part = 0; part < segmentsPerCell; part++)
+                    {
+                        float z0 = zCell * gridSize + part * segmentLength;
+                        float z1 = z0 + segmentLength;
+                        var key = new Vector3Int(xIndex * segmentsPerCell, zCell * segmentsPerCell + part, 0);
+                        if (drawnSegments.Contains(key)) continue;
+                        if (TryGetFloorPoint(floor, x, z0, lineY, rayDistance, out Vector3 a) &&
+                            TryGetFloorPoint(floor, x, z1, lineY, rayDistance, out Vector3 b))
+                        {
+                            drawnSegments.Add(key);
+                            AddGridRibbon(a, b, Vector3.up, vertices, triangles);
+                        }
+                    }
+                }
+            }
+
+            // Lines parallel to X.
+            for (int zIndex = minZ; zIndex <= maxZ; zIndex++)
+            {
+                float z = zIndex * gridSize;
+                for (int xCell = minX; xCell < maxX; xCell++)
+                {
+                    for (int part = 0; part < segmentsPerCell; part++)
+                    {
+                        float x0 = xCell * gridSize + part * segmentLength;
+                        float x1 = x0 + segmentLength;
+                        var key = new Vector3Int(xCell * segmentsPerCell + part, zIndex * segmentsPerCell, 1);
+                        if (drawnSegments.Contains(key)) continue;
+                        if (TryGetFloorPoint(floor, x0, z, lineY, rayDistance, out Vector3 a) &&
+                            TryGetFloorPoint(floor, x1, z, lineY, rayDistance, out Vector3 b))
+                        {
+                            drawnSegments.Add(key);
+                            AddGridRibbon(a, b, Vector3.up, vertices, triangles);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (vertices.Count == 0) return;
+
+        placementGridObject = new GameObject("Furniture Placement Grid")
+        {
+            hideFlags = HideFlags.HideInHierarchy | HideFlags.DontSave
+        };
+        placementGridObject.layer = 2; // Ignore Raycast; the overlay must not affect placement checks.
+
+        placementGridMesh = new Mesh
+        {
+            name = "Furniture Placement Grid Mesh",
+            indexFormat = IndexFormat.UInt32
+        };
+        placementGridMesh.SetVertices(vertices);
+        placementGridMesh.SetTriangles(triangles, 0, true);
+        placementGridMesh.RecalculateBounds();
+
+        var filter = placementGridObject.AddComponent<MeshFilter>();
+        filter.sharedMesh = placementGridMesh;
+        var renderer = placementGridObject.AddComponent<MeshRenderer>();
+        placementGridMaterial = CreatePlacementGridMaterial();
+        renderer.sharedMaterial = placementGridMaterial;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        renderer.lightProbeUsage = LightProbeUsage.Off;
+        renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+    }
+
+    private static bool TryGetFloorPoint(Collider floor, float x, float z, float originY,
+        float distance, out Vector3 point)
+    {
+        Ray ray = new Ray(new Vector3(x, originY, z), Vector3.down);
+        if (floor.Raycast(ray, out RaycastHit hit, distance))
+        {
+            point = hit.point + hit.normal * 0.035f;
+            return true;
+        }
+
+        point = default;
+        return false;
+    }
+
+    private static void AddGridRibbon(Vector3 a, Vector3 b, Vector3 normal,
+        List<Vector3> vertices, List<int> triangles)
+    {
+        Vector3 side = Vector3.Cross(normal, b - a).normalized * 0.0125f;
+        int first = vertices.Count;
+        vertices.Add(a - side);
+        vertices.Add(a + side);
+        vertices.Add(b + side);
+        vertices.Add(b - side);
+        triangles.Add(first);
+        triangles.Add(first + 2);
+        triangles.Add(first + 1);
+        triangles.Add(first);
+        triangles.Add(first + 3);
+        triangles.Add(first + 2);
+    }
+
+    private static Material CreatePlacementGridMaterial()
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
+        if (shader == null) shader = Shader.Find("Sprites/Default");
+        if (shader == null) return null;
+
+        var material = new Material(shader) { name = "Furniture Placement Grid Material" };
+        Color color = new Color(0.12f, 0.72f, 0.96f, 0.95f);
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+        if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+        material.renderQueue = (int)RenderQueue.Geometry + 1;
+        return material;
+    }
+
+    private void HidePlacementGrid()
+    {
+        if (placementGridObject != null) Destroy(placementGridObject);
+        if (placementGridMesh != null) Destroy(placementGridMesh);
+        if (placementGridMaterial != null) Destroy(placementGridMaterial);
+        placementGridObject = null;
+        placementGridMesh = null;
+        placementGridMaterial = null;
+    }
+
     private void Place()
     {
         // Colliders back on (only the shown look's), so the next ghost can't overlap this blueprint
@@ -270,12 +433,14 @@ public class BuildPlacer : MonoBehaviour
         BakeryProgress.Instance.TakeBlueprint(item.itemId);
         ghost = null;
         ghostDecor = null;
+        HidePlacementGrid();
         item = null;
     }
 
     private void Cancel()
     {
         if (ghost != null) Destroy(ghost);
+        HidePlacementGrid();
         ghost = null;
         ghostDecor = null;
         item = null;
