@@ -20,13 +20,6 @@ public class OrderBoardUI : MonoBehaviour
 
     private CustomerController currentCustomer;
 
-    [Header("Walk away")]
-    [Tooltip("If the player gets farther than this from the customer, the board closes (world units)")]
-    [SerializeField] private float closeDistance = 3f;
-
-    private Transform player;
-
-
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -48,33 +41,9 @@ public class OrderBoardUI : MonoBehaviour
     }
 
 
-    private void Update()
+    public void CloseIfCustomerOutOfRange(CustomerController customer)
     {
-        // Nothing to do while the board is closed
-        if (currentCustomer == null || !orderPanel.activeSelf)
-        {
-            return;
-        }
-
-        if (player == null)
-        {
-            GameObject p = GameObject.FindWithTag("Player");
-
-            if (p == null)
-            {
-                return;
-            }
-
-            player = p.transform;
-        }
-
-        // Distance on the floor only (ignore height)
-        Vector3 a = player.position;
-        Vector3 b = currentCustomer.transform.position;
-        a.y = 0f;
-        b.y = 0f;
-
-        if ((a - b).sqrMagnitude > closeDistance * closeDistance)
+        if (customer != null && currentCustomer == customer)
         {
             CloseWithoutAnswer();
         }

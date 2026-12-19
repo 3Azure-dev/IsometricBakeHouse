@@ -141,7 +141,7 @@ public static class FurnitureSetupTool
         GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(Models + modelName + ".fbx");
         if (asset == null) return fallback;
 
-        foreach (GameObject go in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        foreach (GameObject go in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Exclude))
         {
             if (!PrefabUtility.IsAnyPrefabInstanceRoot(go)) continue;
             if (PrefabUtility.GetCorrespondingObjectFromOriginalSource(go) != asset) continue;
@@ -278,7 +278,7 @@ public static class FurnitureSetupTool
         so.FindProperty("prefab").objectReferenceValue = null;
         so.ApplyModifiedPropertiesWithoutUndo();
 
-        foreach (ShopScreenUI shop in Object.FindObjectsByType<ShopScreenUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (ShopScreenUI shop in Object.FindObjectsByType<ShopScreenUI>(FindObjectsInactive.Include))
         {
             SerializedObject s = new SerializedObject(shop);
             SerializedProperty list = s.FindProperty("furniture");
