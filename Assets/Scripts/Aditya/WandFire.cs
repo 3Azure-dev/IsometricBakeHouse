@@ -30,12 +30,17 @@ public class WandFire1 : MonoBehaviour
     private bool IsSticky => Time.time < _sauceUntil;
 
     private WandAim _aim;
+    private PlayerController _playerController;
+    private PlayerRigAnimation _playerRigAnimation;
     private IObjectPool<Bolt1> _pool;
     private float _nextFireTime;   // earliest time we can shoot again
 
     private void Awake()
     {
         _aim = GetComponent<WandAim>();
+        _playerController = GetComponentInParent<PlayerController>();
+        if (_playerController != null)
+            _playerRigAnimation = _playerController.GetComponentInChildren<PlayerRigAnimation>(true);
 
         if (_data == null)
             Debug.LogWarning("WandFire1: no WandData set, so there is no cooldown.", this);
@@ -99,9 +104,22 @@ public class WandFire1 : MonoBehaviour
         
 
         bolt.Launch(_firePoint.position, dir, range);
+        _aim.PlayAttack();
+        if (CanPlayCharacterAttack())
+            _playerRigAnimation?.PlayAttack();
 
         if (BreadSFX.Instance != null)
             BreadSFX.Instance.PlayWandZap();
+    }
+
+    private bool CanPlayCharacterAttack()
+    {
+        if (_playerController == null || !_playerController.IsGrounded)
+            return false;
+
+        bool movingInput = Keyboard.current != null &&
+            (Keyboard.current.aKey.isPressed || Keyboard.current.dKey.isPressed);
+        return !movingInput && _playerController.CurrentState == PlayerController.PlayerState.Idle;
     }
 
     public void AddStickySauce(float extraCooldown, float duration)
