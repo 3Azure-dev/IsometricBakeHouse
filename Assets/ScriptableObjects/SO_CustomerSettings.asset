@@ -19,8 +19,8 @@ MonoBehaviour:
   orderTimer: 180
   wrongDishDisappoints: 1
   eatingTime: 12
-  maxCustomersAtDoor: 4
-  customersPerBatch: 2
+  maxCustomersAtDoor: 6
+  customersPerBatch: 1
   doorSpawnDelay: 5
   seatsPerTable: 2
   customerNames:

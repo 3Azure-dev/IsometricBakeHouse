@@ -18,6 +18,12 @@ public class CustomerManager : MonoBehaviour
     [Header("Tables")]
     [SerializeField] private List<BakeryTable> tables = new List<BakeryTable>();
 
+    [Header("Entering the shop")]
+    [Tooltip("Seconds between two customers walking in, so they enter one by one")]
+    [SerializeField] private float entryDelay = 1.5f;
+
+    private float nextEntryTime;
+
     // The door line. Queue = first in, first out.
     private readonly Queue<CustomerController> doorQueue = new Queue<CustomerController>();
 
@@ -114,6 +120,8 @@ public class CustomerManager : MonoBehaviour
     // --------------------------------------------------
 
     // Every frame: while a seat at a clear table is free, the front customer walks in
+    // Every frame: while a seat at a CLEAN table is free, the front customer walks in.
+    // One customer at a time, with a small gap, up to the number of free seats.
     private void SeatWaitingCustomers()
     {
         while (doorQueue.Count > 0)
@@ -126,13 +134,19 @@ public class CustomerManager : MonoBehaviour
                 continue;
             }
 
-            // Wait until the customer reaches the door queue.
+            // The front customer must have reached the front of the road line
             if (!customer.IsWaitingAtDoor)
             {
                 return;
             }
 
-            // Do not seat the customer if no table is available.
+            // Small gap so they enter one by one
+            if (Time.time < nextEntryTime)
+            {
+                return;
+            }
+
+            // No clean table with a free seat = keep waiting on the road
             Transform seat = TakeFreeSeat();
 
             if (seat == null)
@@ -140,12 +154,14 @@ public class CustomerManager : MonoBehaviour
                 return;
             }
 
-            // Remove the customer from the queue and send them to the table.
             doorQueue.Dequeue();
-
             customer.GoToSeat(seat);
+            nextEntryTime = Time.time + entryDelay;
 
             MoveDoorLineForward();
+
+            // Only one customer per frame. The next one enters after entryDelay.
+            return;
         }
     }
 
