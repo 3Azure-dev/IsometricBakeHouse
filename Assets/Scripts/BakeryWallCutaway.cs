@@ -1,15 +1,21 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
+// Hides only the walls that block the view of the player in the Player Isometric Camera.
+// Hidden walls still cast shadows, so the room lighting does not jump.
 public class BakeryWallCutaway : MonoBehaviour
 {
     [SerializeField] private Transform focusTarget;
-    [SerializeField] private float wallCutawayPadding = 0.5f;
+    [Tooltip("How far (in world units) a wall must be in front of the player before it can be hidden")]
+    [SerializeField] private float depthPadding = 1f;
     [SerializeField] private float focusHeight = 0.9f;
+    [Tooltip("Size of the clear area around the player on screen (0.1 = 10% of the screen)")]
+    [SerializeField] private float screenRadius = 0.12f;
 
     private Renderer[] wallRenderers;
-    private bool[] originalRendererStates;
+    private ShadowCastingMode[] originalShadowModes;
 
     private void Awake()
     {
@@ -21,8 +27,7 @@ public class BakeryWallCutaway : MonoBehaviour
         }
 
         List<Renderer> walls = new List<Renderer>();
-        Renderer[] childRenderers = GetComponentsInChildren<Renderer>(true);
-        foreach (Renderer childRenderer in childRenderers)
+        foreach (Renderer childRenderer in GetComponentsInChildren<Renderer>(true))
         {
             if (childRenderer != null &&
                 childRenderer.gameObject.name.StartsWith("PROP_Wall", StringComparison.OrdinalIgnoreCase))
@@ -32,15 +37,15 @@ public class BakeryWallCutaway : MonoBehaviour
         }
 
         wallRenderers = walls.ToArray();
-        originalRendererStates = new bool[wallRenderers.Length];
+        originalShadowModes = new ShadowCastingMode[wallRenderers.Length];
         for (int i = 0; i < wallRenderers.Length; i++)
-            originalRendererStates[i] = wallRenderers[i].enabled;
+            originalShadowModes[i] = wallRenderers[i].shadowCastingMode;
     }
 
     private void LateUpdate()
     {
-        Camera activeCamera = Camera.main;
-        if (activeCamera == null || focusTarget == null || !IsInteriorCamera(activeCamera))
+        Camera activeCamera = FindInteriorCamera();
+        if (activeCamera == null || focusTarget == null)
         {
             RestoreWalls();
             return;
@@ -50,42 +55,68 @@ public class BakeryWallCutaway : MonoBehaviour
         Vector3 cameraForward = activeCamera.transform.forward;
         Vector3 focusPoint = focusTarget.position + Vector3.up * focusHeight;
         float focusDepth = Vector3.Dot(focusPoint - cameraPosition, cameraForward);
-        if (focusDepth <= 0f)
-        {
-            RestoreWalls();
-            return;
-        }
+        Vector2 playerOnScreen = activeCamera.WorldToViewportPoint(focusPoint);
 
-        Plane[] cameraPlanes = GeometryUtility.CalculateFrustumPlanes(activeCamera);
         for (int i = 0; i < wallRenderers.Length; i++)
         {
             Renderer wall = wallRenderers[i];
-            if (wall == null)
-                continue;
+            if (wall == null) continue;
 
-            bool inCameraView = GeometryUtility.TestPlanesAABB(cameraPlanes, wall.bounds);
             float wallDepth = Vector3.Dot(wall.bounds.center - cameraPosition, cameraForward);
-            bool inFrontOfPlayer = wallDepth > 0f && wallDepth < focusDepth - wallCutawayPadding;
-            wall.enabled = originalRendererStates[i] && !(inCameraView && inFrontOfPlayer);
+            bool inFrontOfPlayer = wallDepth < focusDepth - depthPadding;
+            bool blocksPlayer = inFrontOfPlayer && CoversPoint(activeCamera, wall.bounds, playerOnScreen);
+
+            SetHidden(i, blocksPlayer);
         }
     }
 
-    private static bool IsInteriorCamera(Camera camera)
+    // Does the wall's box on screen overlap the clear area around the player?
+    private bool CoversPoint(Camera cam, Bounds bounds, Vector2 point)
     {
-        string cameraName = camera.name;
-        return cameraName.IndexOf("overview_disabled", StringComparison.OrdinalIgnoreCase) >= 0 ||
-               cameraName.IndexOf("Player", StringComparison.OrdinalIgnoreCase) >= 0;
+        Vector3 min = bounds.min;
+        Vector3 max = bounds.max;
+        Vector2 screenMin = new Vector2(float.MaxValue, float.MaxValue);
+        Vector2 screenMax = new Vector2(float.MinValue, float.MinValue);
+
+        for (int x = 0; x < 2; x++)
+        for (int y = 0; y < 2; y++)
+        for (int z = 0; z < 2; z++)
+        {
+            Vector3 corner = new Vector3(x == 0 ? min.x : max.x, y == 0 ? min.y : max.y, z == 0 ? min.z : max.z);
+            Vector2 p = cam.WorldToViewportPoint(corner);
+            screenMin = Vector2.Min(screenMin, p);
+            screenMax = Vector2.Max(screenMax, p);
+        }
+
+        return point.x + screenRadius > screenMin.x && point.x - screenRadius < screenMax.x &&
+               point.y + screenRadius > screenMin.y && point.y - screenRadius < screenMax.y;
+    }
+
+    private void SetHidden(int index, bool hidden)
+    {
+        Renderer wall = wallRenderers[index];
+        wall.shadowCastingMode = hidden ? ShadowCastingMode.ShadowsOnly : originalShadowModes[index];
+    }
+
+    // Only the Player camera cuts walls away. The two overview cameras always show every wall.
+    private static Camera FindInteriorCamera()
+    {
+        foreach (Camera cam in Camera.allCameras)
+        {
+            if (cam.name.IndexOf("Player", StringComparison.OrdinalIgnoreCase) >= 0)
+                return cam;
+        }
+        return null;
     }
 
     private void RestoreWalls()
     {
-        if (wallRenderers == null || originalRendererStates == null)
-            return;
+        if (wallRenderers == null) return;
 
         for (int i = 0; i < wallRenderers.Length; i++)
         {
             if (wallRenderers[i] != null)
-                wallRenderers[i].enabled = originalRendererStates[i];
+                SetHidden(i, false);
         }
     }
 

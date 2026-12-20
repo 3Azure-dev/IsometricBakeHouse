@@ -35,7 +35,7 @@ public class PromptFaceCamera : MonoBehaviour
             }
         }
 
-        if (cam == null) cam = Camera.main;
+        cam = Camera.main; // every frame, so it follows camera switches
         if (cam != null) transform.rotation = cam.transform.rotation;
     }
 }
