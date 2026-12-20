@@ -467,6 +467,12 @@ public class CustomerController : MonoBehaviour
             thinkingBubble.Hide();
         }
 
+        // Stop this diner's chewing loop
+        if (BakeryAudioManager.Instance != null)
+        {
+            BakeryAudioManager.Instance.StopEating(transform);
+        }
+
         if (CustomerManager.Instance != null)
         {
             // The plate stays.
@@ -953,7 +959,7 @@ public class CustomerController : MonoBehaviour
         // Play the sound after food is successfully served.
         if (BakeryAudioManager.Instance != null)
         {
-            BakeryAudioManager.Instance.PlayDishServed();
+            BakeryAudioManager.Instance.PlayDishServed(transform);
         }
 
         int coins = recipe.coinReward;
@@ -986,11 +992,17 @@ public class CustomerController : MonoBehaviour
         myOrder = null;
 
         ShowReaction(CustomerReaction.Satisfied);
-        
+
 
         state = CustomerState.Eating;
 
         timer = 0f;
+
+        // Start this diner's chewing loop
+        if (BakeryAudioManager.Instance != null)
+        {
+            BakeryAudioManager.Instance.StartEating(transform);
+        }
     }
 
     // --------------------------------------------------
@@ -1219,6 +1231,16 @@ public class CustomerController : MonoBehaviour
         // ----------------------------------------
 
         HideOrderTimerUI();
+    }
+
+    private void OnDisable()
+    {
+        // Covers pool return, Destroy, and scene unload during a meal.
+        // The audio manager can't know a customer went away unless we tell it.
+        if (BakeryAudioManager.Instance != null)
+        {
+            BakeryAudioManager.Instance.StopEating(transform);
+        }
     }
 
     // --------------------------------------------------

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -47,6 +48,15 @@ public class BakeryAudioManager : MonoBehaviour
     [FormerlySerializedAs("stoveSilentDistance"), SerializeField] private float fadeSilentDistance = 12f;
     [Tooltip("Leave empty to find the object tagged Player")]
     [SerializeField] private Transform playerTransform;
+
+    [Header("Diner Chewing Loop (one per seated customer)")]
+    [SerializeField] private AudioClip chewingLoop;
+    [Range(0f, 2f)][SerializeField] private float chewingLoopVolume = 0.5f;
+
+    // One looping source per diner currently eating
+    private readonly Dictionary<Transform, AudioSource> dinerSources = new Dictionary<Transform, AudioSource>();
+    private readonly Stack<AudioSource> idleSources = new Stack<AudioSource>();
+    private readonly List<Transform> destroyedDiners = new List<Transform>();
 
     private Transform stoveEmitter, ovenEmitter, pizzaStoneEmitter;
 
@@ -160,7 +170,7 @@ public class BakeryAudioManager : MonoBehaviour
 
     // --- OTHER SOUND METHODS (Unchanged) ---
 
-    public void PlayDishServed()
+    public void PlayDishServed(Transform diner = null)
     {
         if (dishServed == null)
         {
@@ -169,7 +179,7 @@ public class BakeryAudioManager : MonoBehaviour
         }
 
         if (eatingSource != null)
-            eatingSource.PlayOneShot(dishServed, dishServedVolume);
+            eatingSource.PlayOneShot(dishServed, dishServedVolume * DistanceFactor(diner));
     }
 
     public void PlayCoinsEarned()
@@ -271,6 +281,7 @@ public class BakeryAudioManager : MonoBehaviour
         FadeLoop(stoveSource, stoveEmitter, stoveLoopVolume);
         FadeLoop(pizzaStoneSource, pizzaStoneEmitter, pizzaStoneLoopVolume);
         FadeLoop(cookingLoopSource, ovenEmitter, cookingStartVolume);
+        UpdateDinerSounds();   // <-- new
     }
 
     private void PauseLoops()
@@ -279,6 +290,9 @@ public class BakeryAudioManager : MonoBehaviour
         if (pizzaStoneSource != null) pizzaStoneSource.Pause();
         if (cookingLoopSource != null) cookingLoopSource.Pause();
         if (eatingSource != null) eatingSource.Pause();
+
+        foreach (var src in dinerSources.Values)
+            if (src != null) src.Pause();
     }
 
     private void ResumeLoops()
@@ -287,6 +301,9 @@ public class BakeryAudioManager : MonoBehaviour
         if (pizzaStoneSource != null) pizzaStoneSource.UnPause();
         if (cookingLoopSource != null) cookingLoopSource.UnPause();
         if (eatingSource != null) eatingSource.UnPause();
+
+        foreach (var src in dinerSources.Values)
+            if (src != null) src.UnPause();
     }
 
     private void FadeLoop(AudioSource src, Transform emitter, float baseVolume)
@@ -313,5 +330,68 @@ public class BakeryAudioManager : MonoBehaviour
 
         float t = Mathf.InverseLerp(fadeFullVolumeDistance, fadeSilentDistance, Vector3.Distance(a, b));
         return 1f - Mathf.SmoothStep(0f, 1f, t);
+    }
+
+    // --- DINER CHEWING (distance-faded, one source per diner) ---
+
+    public void StartEating(Transform diner)
+    {
+        if (diner == null) return;
+
+        if (chewingLoop == null)
+        {
+            Debug.LogWarning("BakeryAudioManager: chewingLoop clip is not assigned.", this);
+            return;
+        }
+
+        if (!dinerSources.TryGetValue(diner, out AudioSource src))
+        {
+            src = idleSources.Count > 0 ? idleSources.Pop() : CreateLoopSource();
+            dinerSources.Add(diner, src);
+        }
+
+        if (src.isPlaying && src.clip == chewingLoop) return;
+
+        src.clip = chewingLoop;
+        src.volume = chewingLoopVolume * DistanceFactor(diner);
+        src.Play();
+
+        // If the game is paused right now, don't let this start audibly
+        if (loopsPaused) src.Pause();
+    }
+
+    public void StopEating(Transform diner)
+    {
+        if (diner == null) return;
+        ReleaseDiner(diner);
+    }
+
+    private void ReleaseDiner(Transform diner)
+    {
+        if (!dinerSources.TryGetValue(diner, out AudioSource src)) return;
+
+        dinerSources.Remove(diner);
+        if (src != null)
+        {
+            src.Stop();
+            src.clip = null;
+            idleSources.Push(src);
+        }
+    }
+
+    private void UpdateDinerSounds()
+    {
+        destroyedDiners.Clear();
+
+        foreach (var kv in dinerSources)
+        {
+            if (kv.Key == null)
+                destroyedDiners.Add(kv.Key);   // customer was destroyed mid-meal
+            else
+                FadeLoop(kv.Value, kv.Key, chewingLoopVolume);
+        }
+
+        foreach (var d in destroyedDiners)
+            ReleaseDiner(d);
     }
 }
