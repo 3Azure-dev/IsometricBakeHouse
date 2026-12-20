@@ -77228,7 +77228,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 30
+  orthographic size: 21
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -503581,14 +503581,15 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2106732623}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c682dbbea2f160943bedaefcaa688b93, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BakeryWallCutaway
   focusTarget: {fileID: 0}
-  wallCutawayPadding: 14
+  depthPadding: 1
   focusHeight: 0.9
+  screenRadius: 0.12
 --- !u!1001 &2106906696
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -504673,7 +504674,7 @@ MonoBehaviour:
   target: {fileID: 1001104578}
   playerName: Player
   useStartingOffset: 0
-  offset: {x: -6, y: 8, z: -6}
+  offset: {x: -35, y: 49, z: -35}
   smoothTime: 0.15
   useLimits: 0
   minX: -20
