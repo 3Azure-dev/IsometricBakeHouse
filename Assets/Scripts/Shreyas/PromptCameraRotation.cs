@@ -1,10 +1,10 @@
 using UnityEngine;
 
-// Keeps a world-space prompt facing the camera so it is readable from every side.
+// Keeps a world-space prompt readable from the player's side.
 public class PromptFaceCamera : MonoBehaviour
 {
     private Camera cam;
-    private Transform lookTarget;   // optional
+    private Transform lookTarget;
 
     public void SetLookTarget(Transform target)
     {
@@ -15,12 +15,15 @@ public class PromptFaceCamera : MonoBehaviour
     private void OnEnable()
     {
         cam = Camera.main;
-        Face();
-    }
 
-    private void OnDisable()
-    {
-        lookTarget = null;          // no stale target the next time it shows
+        // Find the player if no target was set (keeps the target across hide/show)
+        if (lookTarget == null)
+        {
+            GameObject player = GameObject.FindWithTag("Player");
+            if (player != null) lookTarget = player.transform;
+        }
+
+        Face();
     }
 
     private void LateUpdate()
@@ -32,8 +35,10 @@ public class PromptFaceCamera : MonoBehaviour
     {
         if (lookTarget != null)
         {
-            // a world-space canvas reads correctly when its forward points AWAY from the viewer
+            // Forward points AWAY from the player, so the readable front faces the player
             Vector3 awayFromTarget = transform.position - lookTarget.position;
+            awayFromTarget.y = 0f;
+
             if (awayFromTarget.sqrMagnitude > 0.0001f)
             {
                 transform.rotation = Quaternion.LookRotation(awayFromTarget, Vector3.up);
