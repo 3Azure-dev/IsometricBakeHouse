@@ -1,10 +1,10 @@
 using UnityEngine;
 
-// Keeps a world-space prompt facing the camera, no matter how the table is rotated.
+// Keeps a world-space prompt facing the camera so it is readable from every side.
 public class PromptFaceCamera : MonoBehaviour
 {
     private Camera cam;
-    private Transform lookTarget;
+    private Transform lookTarget;   // optional
 
     public void SetLookTarget(Transform target)
     {
@@ -18,6 +18,11 @@ public class PromptFaceCamera : MonoBehaviour
         Face();
     }
 
+    private void OnDisable()
+    {
+        lookTarget = null;          // no stale target the next time it shows
+    }
+
     private void LateUpdate()
     {
         Face();
@@ -27,15 +32,16 @@ public class PromptFaceCamera : MonoBehaviour
     {
         if (lookTarget != null)
         {
-            Vector3 toTarget = lookTarget.position - transform.position;
-            if (toTarget.sqrMagnitude > 0.0001f)
+            // a world-space canvas reads correctly when its forward points AWAY from the viewer
+            Vector3 awayFromTarget = transform.position - lookTarget.position;
+            if (awayFromTarget.sqrMagnitude > 0.0001f)
             {
-                transform.rotation = Quaternion.LookRotation(toTarget, Vector3.up);
+                transform.rotation = Quaternion.LookRotation(awayFromTarget, Vector3.up);
                 return;
             }
         }
 
-        if (cam == null) cam = Camera.main;
+        if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
         if (cam != null) transform.rotation = cam.transform.rotation;
     }
 }
