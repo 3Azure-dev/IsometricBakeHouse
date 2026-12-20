@@ -33,6 +33,7 @@ public class IngredientCreature1 : MonoBehaviour
     protected Transform _player;
     protected float _stunTimer;
     private float _platformPushRecovery;
+    private bool _isAirborne;
     CreatureAnimationDriver _anim;
    
     public State CurrentState => _state;
@@ -44,7 +45,10 @@ public class IngredientCreature1 : MonoBehaviour
         _rb = GetComponent<Rigidbody2D>();
         _col = GetComponent<Collider2D>();
         _spawnPoint = transform.position;
-        GetComponent<CreatureAnimationDriver>().PlaySpecial();
+        _anim = GetComponent<CreatureAnimationDriver>();
+        bool riggedLimbCreature = _data != null &&
+            (_data.ingredientName == "Seeds" || _data.ingredientName == "Yeast");
+        if (!riggedLimbCreature) _anim?.PlaySpecial();
     }
 
     private void Start()
@@ -80,6 +84,18 @@ public class IngredientCreature1 : MonoBehaviour
         }
 
         PullIntoHole(); // runs last, so it wins over each creature's own movement
+        bool grounded = IsGrounded();
+        if (grounded && _rb.linearVelocity.y <= 0.1f)
+            _isAirborne = false;
+        else if (!grounded && _rb.linearVelocity.y > 0.1f)
+            _isAirborne = true;
+
+        if (_anim == null) _anim = GetComponent<CreatureAnimationDriver>();
+        if (_anim != null) {
+            _anim.SetJumping((_state == State.Idle || _state == State.Fleeing) && _isAirborne);
+            if (_state != State.Caught)
+                _anim.SetFacing(_rb.linearVelocity.x);
+        }
     }
 
     private void Update()
