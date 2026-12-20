@@ -59,12 +59,21 @@ public class ShopItemRow : MonoBehaviour
         SetWidth(statusText, 150f * s, 0f);
         SetWidth(buyButton, 90f * s, 0f);
 
-        FitText(nameText, 14f * s, 24f * s);
-        FitText(priceText, 14f * s, 24f * s);
-        FitText(priceText2, 14f * s, 24f * s);
-        FitText(statusText, 12f * s, 18f * s);
+        FitText(nameText, 14f * s, 24f * s, TextAlignmentOptions.MidlineLeft);
+        FitText(priceText, 14f * s, 24f * s, TextAlignmentOptions.MidlineRight);
+        FitText(priceText2, 14f * s, 24f * s, TextAlignmentOptions.MidlineRight);
+        FitText(statusText, 12f * s, 18f * s, TextAlignmentOptions.MidlineLeft);
+
+        KeepShape(iconImage);
+        KeepShape(currencyIcon);
+        KeepShape(currencyIcon2);
     }
 
+    private static void KeepShape(Image image)
+    {
+        if (image == null) return;
+        image.preserveAspect = true;
+    }
     public void SetSecondPrice(int price, Sprite currencySprite)
     {
         bool show = price > 0;
@@ -81,7 +90,7 @@ public class ShopItemRow : MonoBehaviour
         element.minWidth = 0f;
     }
 
-    private static void FitText(TMP_Text text, float min, float max)
+    private static void FitText(TMP_Text text, float min, float max, TextAlignmentOptions align)
     {
         if (text == null) return;
 
@@ -90,6 +99,7 @@ public class ShopItemRow : MonoBehaviour
         text.fontSizeMax = max;
         text.overflowMode = TextOverflowModes.Ellipsis;
         text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.alignment = align;   // vertical middle, so the text lines up with the icons
     }
 
     private static T GetOrAdd<T>(GameObject target) where T : Component

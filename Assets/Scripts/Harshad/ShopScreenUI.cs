@@ -363,6 +363,7 @@ public class ShopScreenUI : MonoBehaviour
         ShopItemRow row = Instantiate(rowPrefab, rowContainer);
         row.gameObject.SetActive(true);
         row.Setup(title, icon, price, diamonds ? diamondIcon : coinIcon, onBuy);
+        row.SetSecondPrice(0, null);   // hide the 2nd price. Only furniture rows turn it on
 
         entries.Add(new Entry { row = row, state = state, price = price });
     }
@@ -385,7 +386,7 @@ public class ShopScreenUI : MonoBehaviour
 
     private ItemState Evaluate(bool owned, int lockedLevel, int price, bool diamonds, string waitText = null)
     {
-        if (owned) return new ItemState("PURCHASED", false, false);
+        if (owned) return new ItemState("PURCHASED", false, false); 
         if (lockedLevel > 0) return new ItemState("LOCKED - LEVEL " + lockedLevel, false, true);
 
         bool afford = diamonds ? CanAffordDiamonds(price) : CanAffordCoins(price);
@@ -436,7 +437,7 @@ public class ShopScreenUI : MonoBehaviour
                     bool coinsOk = CanAffordCoins(item.cost);
                     bool diamondsOk = !needBlueprint || CanAffordDiamonds(item.blueprintDiamonds);
                     bool ok = coinsOk && diamondsOk;
-                    return new ItemState(ok ? "BUY" : "", ok, !ok);
+                    return new ItemState(ok ? "BUY" : "", ok, false);
                 });
 
             ShopItemRow row = entries[entries.Count - 1].row;
