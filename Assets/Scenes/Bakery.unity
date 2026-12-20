@@ -84011,7 +84011,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 672627e676de76f44aa8bc7af532f105, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.03
+      value: -0.08
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 672627e676de76f44aa8bc7af532f105, type: 3}
       propertyPath: m_LocalPosition.z
@@ -84054,8 +84054,16 @@ PrefabInstance:
       value: PROP_Pedestrianroad
       objectReference: {fileID: 0}
     - target: {fileID: 2255050422553819475, guid: 672627e676de76f44aa8bc7af532f105, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -141.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 2255050422553819475, guid: 672627e676de76f44aa8bc7af532f105, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 10.2
+      value: 10.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 2255050422553819475, guid: 672627e676de76f44aa8bc7af532f105, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 241.6
       objectReference: {fileID: 0}
     - target: {fileID: 7741826014830991669, guid: 672627e676de76f44aa8bc7af532f105, type: 3}
       propertyPath: m_LocalPosition.y
@@ -472130,7 +472138,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 800132a9e78ae0c41a4ea2323e8ccc43, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.3
+      value: -0.37
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 800132a9e78ae0c41a4ea2323e8ccc43, type: 3}
       propertyPath: m_LocalPosition.z
