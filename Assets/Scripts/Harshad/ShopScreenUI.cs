@@ -98,7 +98,7 @@ public class ShopScreenUI : MonoBehaviour
 
     private static readonly string[][] TabNames =
     {
-        new[] { "Blueprint", "Material", "Recipe" },
+       new[] { "Furniture", "Recipe" },
         new string[0],
         new[] { "Levels", "Plots" }
     };
@@ -270,7 +270,7 @@ public class ShopScreenUI : MonoBehaviour
         {
             int lv = Mathf.Max(1, level.Level);
 
-            if (currentSection == Section.ShopItems && index == 2)
+            if (currentSection == Section.ShopItems && index == 1)
             {
                 lastViewedLevelRecipe = lv;
                 PlayerPrefs.SetInt("LastViewedLevel_Recipe", lv);
@@ -323,8 +323,7 @@ public class ShopScreenUI : MonoBehaviour
         switch (currentSection)
         {
             case Section.ShopItems:
-                if (currentTab == 0) BuildBlueprints();
-                else if (currentTab == 1) BuildMaterials();
+                if (currentTab == 0) BuildFurniture();
                 else BuildRecipes();
                 break;
 
@@ -387,7 +386,7 @@ public class ShopScreenUI : MonoBehaviour
     private ItemState Evaluate(bool owned, int lockedLevel, int price, bool diamonds, string waitText = null)
     {
         if (owned) return new ItemState("PURCHASED", false, false);
-        if (lockedLevel > 0) return new ItemState("LOCKED - LEVEL " + lockedLevel, false, false);
+        if (lockedLevel > 0) return new ItemState("LOCKED - LEVEL " + lockedLevel, false, true);
 
         bool afford = diamonds ? CanAffordDiamonds(price) : CanAffordCoins(price);
 
@@ -415,6 +414,61 @@ public class ShopScreenUI : MonoBehaviour
                     return Evaluate(owned, 0, item.blueprintDiamonds, true, wait);
                 });
         }
+    }
+
+    // ---------------- SHOP ITEMS: FURNITURE (blueprint + materials) ----------------
+
+    private void BuildFurniture()
+    {
+        foreach (FurnitureData f in furniture)
+        {
+            if (IsHidden(f)) continue;
+            FurnitureData item = f;
+
+            Add(item.furnitureName, item.icon, item.cost, false,
+                () => BuyFurniture(item),
+                () =>
+                {
+                    if (IsOrdered(DeliveryItemType.Blueprint, item.itemId))
+                        return new ItemState("ARRIVES TOMORROW", false, false);
+
+                    bool needBlueprint = !HasBlueprint(item);
+                    bool coinsOk = CanAffordCoins(item.cost);
+                    bool diamondsOk = !needBlueprint || CanAffordDiamonds(item.blueprintDiamonds);
+                    bool ok = coinsOk && diamondsOk;
+                    return new ItemState(ok ? "BUY" : "", ok, !ok);
+                });
+
+            ShopItemRow row = entries[entries.Count - 1].row;
+            bool blueprintDone = HasBlueprint(item) || IsOrdered(DeliveryItemType.Blueprint, item.itemId);
+            row.SetSecondPrice(blueprintDone ? 0 : item.blueprintDiamonds, diamondIcon);
+        }
+    }
+
+    private bool HasBlueprint(FurnitureData f) => progress != null && progress.HasBlueprint(f.itemId);
+
+    private void BuyFurniture(FurnitureData f)
+    {
+        if (string.IsNullOrEmpty(f.itemId)) { Say(f.furnitureName + " has no Item Id."); return; }
+        if (wallet == null || delivery == null) return;
+        if (IsOrdered(DeliveryItemType.Blueprint, f.itemId)) return;
+
+        bool needBlueprint = !HasBlueprint(f);
+
+        if (!CanAffordCoins(f.cost) || (needBlueprint && !CanAffordDiamonds(f.blueprintDiamonds)))
+        { Say("Not enough coins or diamonds."); return; }
+
+        if (needBlueprint)
+        {
+            wallet.SpendDiamonds(f.blueprintDiamonds);
+            delivery.Order(DeliveryItemType.Blueprint, f.itemId);
+        }
+
+        wallet.SpendCoins(f.cost);
+        delivery.Order(DeliveryItemType.Material, f.materialId, f.materialBoxes);
+
+        Say(f.furnitureName + " bought. It arrives tomorrow.");
+        Rebuild();
     }
 
     private void BuyBlueprint(FurnitureData f)
@@ -691,8 +745,8 @@ public class ShopScreenUI : MonoBehaviour
             bool newRecipe = dotLevel > lastViewedLevelRecipe;
 
             SetHorizontalNewDot(0, false);
-            SetHorizontalNewDot(1, false);
-            SetHorizontalNewDot(2, newRecipe);
+            SetHorizontalNewDot(1, newRecipe);
+            SetHorizontalNewDot(2, false);
         }
         else
         {

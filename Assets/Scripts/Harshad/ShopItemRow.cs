@@ -11,6 +11,8 @@ public class ShopItemRow : MonoBehaviour
     [SerializeField] private TMP_Text nameText;
     [SerializeField] private TMP_Text priceText;
     [SerializeField] private Image currencyIcon;
+    [SerializeField] private TMP_Text priceText2;
+    [SerializeField] private Image currencyIcon2;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private Button buyButton;
 
@@ -52,14 +54,23 @@ public class ShopItemRow : MonoBehaviour
         SetWidth(nameText, 0f, 1f);
         SetWidth(priceText, 50f * s, 0f);
         SetWidth(currencyIcon, 30f * s, 0f);
+        SetWidth(priceText2, 50f * s, 0f);
+        SetWidth(currencyIcon2, 30f * s, 0f);
         SetWidth(statusText, 150f * s, 0f);
         SetWidth(buyButton, 90f * s, 0f);
 
         FitText(nameText, 14f * s, 24f * s);
         FitText(priceText, 14f * s, 24f * s);
+        FitText(priceText2, 14f * s, 24f * s);
         FitText(statusText, 12f * s, 18f * s);
     }
 
+    public void SetSecondPrice(int price, Sprite currencySprite)
+    {
+        bool show = price > 0;
+        if (priceText2 != null) { priceText2.gameObject.SetActive(show); priceText2.text = price.ToString(); }
+        if (currencyIcon2 != null) { currencyIcon2.gameObject.SetActive(show); currencyIcon2.sprite = currencySprite; }
+    }
     private static void SetWidth(Component part, float preferred, float flexible)
     {
         if (part == null) return;
@@ -118,5 +129,6 @@ public class ShopItemRow : MonoBehaviour
         if (statusText != null) statusText.text = status;
         if (buyButton != null) buyButton.interactable = canBuy;
         if (priceText != null) priceText.color = priceRed ? Color.red : normalPriceColor;
+        if (priceText2 != null) priceText2.color = priceRed ? Color.red : normalPriceColor;
     }
 }
